@@ -1,5 +1,5 @@
-import 'package:billing_app/core/widgets/input_label.dart';
-import 'package:billing_app/core/widgets/primary_button.dart';
+import 'package:my_warung/core/widgets/input_label.dart';
+import 'package:my_warung/core/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -34,10 +34,9 @@ class _EditProductPageState extends State<EditProductPage> {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
 
-      final updatedProduct = Product(
-        id: widget.product.id,
+      // copyWith keeps fields this form doesn't edit (e.g. stock).
+      final updatedProduct = widget.product.copyWith(
         name: _name,
-        barcode: widget.product.barcode,
         price: _price,
       );
 

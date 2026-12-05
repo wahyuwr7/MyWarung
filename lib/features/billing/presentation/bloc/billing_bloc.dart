@@ -1,8 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import '../../domain/entities/cart_item.dart';
-import 'package:billing_app/features/product/domain/entities/product.dart';
-import 'package:billing_app/features/product/domain/usecases/product_usecases.dart';
+import 'package:my_warung/features/product/domain/entities/product.dart';
+import 'package:my_warung/features/product/domain/usecases/product_usecases.dart';
 import '../../../../core/utils/printer_helper.dart';
 import '../../../../core/data/hive_database.dart';
 
@@ -26,8 +26,11 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
       ScanBarcodeEvent event, Emitter<BillingState> emit) async {
     final result = await getProductByBarcodeUseCase(event.barcode);
     result.fold(
-      (failure) =>
-          emit(state.copyWith(error: 'Product not found: ${event.barcode}')),
+      (failure) {
+        emit(state.copyWith(error: 'Product not found: ${event.barcode}'));
+        // Clear right away so the same error can be shown again next scan.
+        emit(state.copyWith(clearError: true));
+      },
       (product) {
         add(AddProductToCartEvent(product));
       },
@@ -37,7 +40,7 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
   void _onAddProductToCart(
       AddProductToCartEvent event, Emitter<BillingState> emit) {
     // Clear error when adding
-    final cleanState = state.copyWith(error: null);
+    final cleanState = state.copyWith(clearError: true);
 
     final existingIndex = cleanState.cartItems
         .indexWhere((item) => item.product.id == event.product.id);
@@ -46,11 +49,10 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
       final backendItems = List<CartItem>.from(cleanState.cartItems);
       backendItems[existingIndex] =
           existingItem.copyWith(quantity: existingItem.quantity + 1);
-      emit(cleanState.copyWith(cartItems: backendItems, error: null));
+      emit(cleanState.copyWith(cartItems: backendItems));
     } else {
       final newItem = CartItem(product: event.product);
-      emit(cleanState.copyWith(
-          cartItems: [...cleanState.cartItems, newItem], error: null));
+      emit(cleanState.copyWith(cartItems: [...cleanState.cartItems, newItem]));
     }
   }
 

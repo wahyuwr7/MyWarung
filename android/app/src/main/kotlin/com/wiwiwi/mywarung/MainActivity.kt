@@ -1,4 +1,4 @@
-package com.example.billing_app
+package com.wiwiwi.mywarung
 
 import io.flutter.embedding.android.FlutterActivity
 
