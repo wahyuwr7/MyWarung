@@ -1,69 +1,82 @@
+import 'package:drift/drift.dart';
 import 'package:fpdart/fpdart.dart';
-import '../../../../core/data/hive_database.dart';
+
+import '../../../../core/database/app_database.dart';
 import '../../../../core/error/failure.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/repositories/product_repository.dart';
-import '../models/product_model.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
+  ProductRepositoryImpl(this._db);
+
+  final AppDatabase _db;
+
   @override
-  Future<Either<Failure, List<Product>>> getProducts() async {
-    try {
-      final box = HiveDatabase.productBox;
-      final products = box.values.toList();
-      return Right(products);
-    } catch (e) {
-      return Left(CacheFailure(e.toString()));
-    }
-  }
+  Future<Either<Failure, List<Product>>> getProducts() => _guard(() async {
+        final rows = await (_db.select(_db.products)
+              ..orderBy([(p) => OrderingTerm.asc(p.name.lower())]))
+            .get();
+        return rows.map(_toEntity).toList();
+      });
 
   @override
   Future<Either<Failure, Product>> getProductByBarcode(String barcode) async {
-    try {
-      final box = HiveDatabase.productBox;
-      final product = box.values.firstWhere(
-        (element) => element.barcode == barcode,
-        orElse: () => throw Exception('Product not found'),
-      );
-      return Right(product);
-    } catch (e) {
-      return Left(CacheFailure(e.toString()));
-    }
+    final result = await _guard(() => (_db.select(_db.products)
+          ..where((p) => p.barcode.equals(barcode)))
+        .getSingleOrNull());
+    return result.flatMap((row) => row == null
+        ? Left(NotFoundFailure('Product not found: $barcode'))
+        : Right(_toEntity(row)));
   }
 
   @override
-  Future<Either<Failure, void>> addProduct(Product product) async {
-    try {
-      final box = HiveDatabase.productBox;
-      // You can use add() or put()
-      final model = ProductModel.fromEntity(product);
-      await box.put(model.id, model); // Using ID as key
-      return const Right(null);
-    } catch (e) {
-      return Left(CacheFailure(e.toString()));
-    }
-  }
+  Future<Either<Failure, void>> addProduct(Product product) =>
+      _guard(() => _db.into(_db.products).insert(ProductsCompanion.insert(
+            id: product.id,
+            name: product.name,
+            barcode: product.barcode,
+            price: product.price,
+            stock: Value(product.stock),
+          )));
 
   @override
   Future<Either<Failure, void>> updateProduct(Product product) async {
-    try {
-      final box = HiveDatabase.productBox;
-      final model = ProductModel.fromEntity(product);
-      await box.put(model.id, model);
-      return const Right(null);
-    } catch (e) {
-      return Left(CacheFailure(e.toString()));
-    }
+    final result = await _guard(() => (_db.update(_db.products)
+              ..where((p) => p.id.equals(product.id)))
+            .write(ProductsCompanion(
+          name: Value(product.name),
+          barcode: Value(product.barcode),
+          price: Value(product.price),
+          stock: Value(product.stock),
+          updatedAt: Value(DateTime.now()),
+        )));
+    return result.flatMap((changed) => changed == 0
+        ? Left(NotFoundFailure('Product not found: ${product.id}'))
+        : const Right(null));
   }
 
   @override
-  Future<Either<Failure, void>> deleteProduct(String id) async {
+  Future<Either<Failure, void>> deleteProduct(String id) => _guard(
+      () => (_db.delete(_db.products)..where((p) => p.id.equals(id))).go());
+
+  Product _toEntity(ProductRow row) => Product(
+        id: row.id,
+        name: row.name,
+        barcode: row.barcode,
+        price: row.price,
+        stock: row.stock,
+      );
+
+  Future<Either<Failure, T>> _guard<T>(Future<T> Function() body) async {
     try {
-      final box = HiveDatabase.productBox;
-      await box.delete(id);
-      return const Right(null);
+      return Right(await body());
     } catch (e) {
-      return Left(CacheFailure(e.toString()));
+      // Checked by message: on device drift runs SQLite in a background
+      // isolate and wraps the original SqliteException.
+      if (e.toString().contains('UNIQUE constraint failed: products.barcode')) {
+        return const Left(DuplicateFailure('Barcode is already used'));
+      }
+      return Left(DatabaseFailure(e.toString()));
     }
   }
 }

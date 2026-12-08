@@ -3,16 +3,19 @@ import 'package:equatable/equatable.dart';
 import '../../domain/entities/cart_item.dart';
 import 'package:my_warung/features/product/domain/entities/product.dart';
 import 'package:my_warung/features/product/domain/usecases/product_usecases.dart';
-import '../../../../core/utils/printer_helper.dart';
-import '../../../../core/data/hive_database.dart';
+import 'package:my_warung/features/settings/domain/repositories/printer_repository.dart';
 
 part 'billing_event.dart';
 part 'billing_state.dart';
 
 class BillingBloc extends Bloc<BillingEvent, BillingState> {
   final GetProductByBarcodeUseCase getProductByBarcodeUseCase;
+  final PrinterRepository printerRepository;
 
-  BillingBloc({required this.getProductByBarcodeUseCase})
+  BillingBloc({
+    required this.getProductByBarcodeUseCase,
+    required this.printerRepository,
+  })
       : super(const BillingState()) {
     on<ScanBarcodeEvent>(_onScanBarcode);
     on<AddProductToCartEvent>(_onAddProductToCart);
@@ -86,12 +89,10 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
 
   Future<void> _onPrintReceipt(
       PrintReceiptEvent event, Emitter<BillingState> emit) async {
-    final printerHelper = PrinterHelper();
-
-    if (!printerHelper.isConnected) {
-      final savedMac = HiveDatabase.settingsBox.get('printer_mac');
+    if (!printerRepository.isConnected) {
+      final savedMac = await printerRepository.getSavedPrinterMac();
       if (savedMac != null) {
-        final connected = await printerHelper.connect(savedMac);
+        final connected = await printerRepository.connect(savedMac);
         if (!connected) {
           emit(state.copyWith(
               error: 'Failed to auto-connect to printer!', clearError: false));
@@ -120,7 +121,7 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
               })
           .toList();
 
-      await printerHelper.printReceipt(
+      await printerRepository.printReceipt(
           shopName: event.shopName,
           address1: event.address1,
           address2: event.address2,

@@ -1,4 +1,7 @@
 import 'package:get_it/get_it.dart';
+import 'database/app_database.dart';
+import 'database/legacy_hive_migration.dart';
+import '../../features/billing/presentation/bloc/billing_bloc.dart';
 import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
 import '../../features/product/domain/usecases/product_usecases.dart';
@@ -14,6 +17,10 @@ import '../../features/settings/presentation/bloc/printer_bloc.dart';
 final sl = GetIt.instance;
 
 Future<void> init() async {
+  // Core - Database
+  sl.registerLazySingleton<AppDatabase>(() => AppDatabase());
+  sl.registerLazySingleton(() => LegacyHiveMigration(sl()));
+
   // Features - Product
   // Bloc
   sl.registerFactory(
@@ -33,6 +40,13 @@ Future<void> init() async {
   );
 
   sl.registerFactory(
+    () => BillingBloc(
+      getProductByBarcodeUseCase: sl(),
+      printerRepository: sl(),
+    ),
+  );
+
+  sl.registerFactory(
     () => PrinterBloc(
       repository: sl(),
     ),
@@ -47,7 +61,7 @@ Future<void> init() async {
 
   // Repository
   sl.registerLazySingleton<ProductRepository>(
-    () => ProductRepositoryImpl(),
+    () => ProductRepositoryImpl(sl()),
   );
 
   // Features - Shop
@@ -57,11 +71,11 @@ Future<void> init() async {
 
   // Repository
   sl.registerLazySingleton<ShopRepository>(
-    () => ShopRepositoryImpl(),
+    () => ShopRepositoryImpl(sl()),
   );
 
   // Features - Settings / Printer
   sl.registerLazySingleton<PrinterRepository>(
-    () => PrinterRepositoryImpl(),
+    () => PrinterRepositoryImpl(sl()),
   );
 }

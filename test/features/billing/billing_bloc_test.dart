@@ -5,6 +5,7 @@ import 'package:my_warung/features/billing/presentation/bloc/billing_bloc.dart';
 import 'package:my_warung/features/product/domain/entities/product.dart';
 import 'package:my_warung/features/product/domain/repositories/product_repository.dart';
 import 'package:my_warung/features/product/domain/usecases/product_usecases.dart';
+import 'package:my_warung/features/settings/domain/repositories/printer_repository.dart';
 
 class FakeProductRepository implements ProductRepository {
   FakeProductRepository(this.products);
@@ -14,13 +15,12 @@ class FakeProductRepository implements ProductRepository {
   Future<Either<Failure, Product>> getProductByBarcode(String barcode) async {
     final match = products.where((p) => p.barcode == barcode);
     return match.isEmpty
-        ? const Left(CacheFailure('Product not found'))
+        ? const Left(NotFoundFailure('Product not found'))
         : Right(match.first);
   }
 
   @override
-  Future<Either<Failure, List<Product>>> getProducts() async =>
-      Right(products);
+  Future<Either<Failure, List<Product>>> getProducts() async => Right(products);
 
   @override
   Future<Either<Failure, void>> addProduct(Product product) async =>
@@ -33,6 +33,13 @@ class FakeProductRepository implements ProductRepository {
   @override
   Future<Either<Failure, void>> deleteProduct(String id) async =>
       const Right(null);
+}
+
+/// Billing tests don't print; any printer call fails the test.
+class FakePrinterRepository implements PrinterRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      fail('Unexpected printer call: ${invocation.memberName}');
 }
 
 const indomie =
@@ -54,6 +61,7 @@ void main() {
     bloc = BillingBloc(
       getProductByBarcodeUseCase:
           GetProductByBarcodeUseCase(FakeProductRepository([indomie, teh])),
+      printerRepository: FakePrinterRepository(),
     );
   });
 

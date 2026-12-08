@@ -1,10 +1,20 @@
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
-import '../../../../core/data/hive_database.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/printer_helper.dart';
 import '../../domain/repositories/printer_repository.dart';
 
 class PrinterRepositoryImpl implements PrinterRepository {
-  final PrinterHelper _printerHelper = PrinterHelper();
+  PrinterRepositoryImpl(this._db, {PrinterHelper? printerHelper})
+      : _printerHelper = printerHelper ?? PrinterHelper();
+
+  static const macKey = 'printer_mac';
+  static const nameKey = 'printer_name';
+
+  final AppDatabase _db;
+  final PrinterHelper _printerHelper;
+
+  @override
+  bool get isConnected => _printerHelper.isConnected;
 
   @override
   Future<List<BluetoothInfo>> scanDevices() async {
@@ -15,40 +25,54 @@ class PrinterRepositoryImpl implements PrinterRepository {
   }
 
   @override
-  Future<bool> connect(String macAddress) async {
-    return await _printerHelper.connect(macAddress);
-  }
+  Future<bool> connect(String macAddress) => _printerHelper.connect(macAddress);
 
   @override
-  Future<bool> disconnect() async {
-    return await _printerHelper.disconnect();
-  }
+  Future<bool> disconnect() => _printerHelper.disconnect();
 
   @override
-  String? getSavedPrinterMac() {
-    return HiveDatabase.settingsBox.get('printer_mac');
-  }
+  Future<String?> getSavedPrinterMac() => _db.getSetting(macKey);
 
   @override
-  String? getSavedPrinterName() {
-    return HiveDatabase.settingsBox.get('printer_name');
-  }
+  Future<String?> getSavedPrinterName() => _db.getSetting(nameKey);
 
   @override
   Future<void> savePrinterData(String mac, String name) async {
-    await HiveDatabase.settingsBox.put('printer_mac', mac);
-    await HiveDatabase.settingsBox.put('printer_name', name);
+    await _db.transaction(() async {
+      await _db.putSetting(macKey, mac);
+      await _db.putSetting(nameKey, name);
+    });
   }
 
   @override
   Future<void> clearPrinterData() async {
-    await HiveDatabase.settingsBox.delete('printer_mac');
-    await HiveDatabase.settingsBox.delete('printer_name');
+    await _db.transaction(() async {
+      await _db.removeSetting(macKey);
+      await _db.removeSetting(nameKey);
+    });
   }
 
   @override
-  Future<void> testPrint(String shopName) async {
-    await _printerHelper
-        .printText("Test Print\n\n$shopName\n\n----------------\n\n");
-  }
+  Future<void> testPrint(String shopName) => _printerHelper
+      .printText("Test Print\n\n$shopName\n\n----------------\n\n");
+
+  @override
+  Future<void> printReceipt({
+    required String shopName,
+    required String address1,
+    required String address2,
+    required String phone,
+    required List<Map<String, dynamic>> items,
+    required double total,
+    required String footer,
+  }) =>
+      _printerHelper.printReceipt(
+        shopName: shopName,
+        address1: address1,
+        address2: address2,
+        phone: phone,
+        items: items,
+        total: total,
+        footer: footer,
+      );
 }

@@ -8,6 +8,17 @@ abstract class Failure extends Equatable {
   List<Object> get props => [message];
 }
 
-class CacheFailure extends Failure {
-  const CacheFailure(String message) : super(message);
+/// A read or write against the local database failed.
+class DatabaseFailure extends Failure {
+  const DatabaseFailure(super.message);
+}
+
+/// The requested record does not exist.
+class NotFoundFailure extends Failure {
+  const NotFoundFailure(super.message);
+}
+
+/// The write would break a uniqueness rule, e.g. a duplicate barcode.
+class DuplicateFailure extends Failure {
+  const DuplicateFailure(super.message);
 }
