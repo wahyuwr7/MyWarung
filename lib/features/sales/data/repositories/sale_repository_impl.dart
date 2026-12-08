@@ -52,16 +52,26 @@ class SaleRepositoryImpl implements SaleRepository {
                 quantity: line.quantity,
               ));
           if (line.productId != null) {
-            await _db.customUpdate(
+            final changed = await _db.customUpdate(
               'UPDATE products SET stock = stock - ?, updated_at = ? '
-              'WHERE id = ?',
+              'WHERE id = ? AND stock >= ?',
               variables: [
                 Variable.withInt(line.quantity),
                 Variable(at),
                 Variable.withString(line.productId!),
+                Variable.withInt(line.quantity),
               ],
               updates: {_db.products},
             );
+            if (changed == 0) {
+              final product = await (_db.select(_db.products)
+                    ..where((p) => p.id.equals(line.productId!)))
+                  .getSingleOrNull();
+              // A deleted product has nothing to take stock from.
+              if (product != null) {
+                throw _OutOfStock(line.productName, product.stock);
+              }
+            }
           }
         }
 
@@ -86,6 +96,8 @@ class SaleRepositoryImpl implements SaleRepository {
         return id;
       });
       return await getSale(id);
+    } on _OutOfStock catch (e) {
+      return Left(ValidationFailure(e.message));
     } catch (e) {
       return Left(DatabaseFailure(e.toString()));
     }
@@ -173,4 +185,15 @@ class SaleRepositoryImpl implements SaleRepository {
         note: s.note,
         lines: lines,
       );
+}
+
+/// Thrown inside the sale transaction to roll it back.
+class _OutOfStock implements Exception {
+  _OutOfStock(this.productName, this.stock);
+  final String productName;
+  final int stock;
+
+  String get message => stock <= 0
+      ? 'Stok $productName habis'
+      : 'Stok $productName tinggal $stock';
 }

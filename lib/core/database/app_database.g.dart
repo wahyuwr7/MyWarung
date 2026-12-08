@@ -162,7 +162,7 @@ class ProductRow extends DataClass implements Insertable<ProductRow> {
   /// Purchase cost per unit (harga modal), used for HPP and profit.
   final int costPrice;
 
-  /// Can go negative if more is sold than was recorded.
+  /// Units on hand. The app never lets it go below zero.
   final int stock;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -2177,6 +2177,626 @@ class SaleItemsCompanion extends UpdateCompanion<SaleItemRow> {
   }
 }
 
+class $RestocksTable extends Restocks
+    with TableInfo<$RestocksTable, RestockRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RestocksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _productIdMeta =
+      const VerificationMeta('productId');
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+      'product_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES products (id) ON DELETE SET NULL'));
+  static const VerificationMeta _productNameMeta =
+      const VerificationMeta('productName');
+  @override
+  late final GeneratedColumn<String> productName = GeneratedColumn<String>(
+      'product_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _quantityMeta =
+      const VerificationMeta('quantity');
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+      'quantity', aliasedName, false,
+      check: () => ComparableExpr(quantity).isBiggerThanValue(0),
+      type: DriftSqlType.int,
+      requiredDuringInsert: true);
+  static const VerificationMeta _unitCostMeta =
+      const VerificationMeta('unitCost');
+  @override
+  late final GeneratedColumn<int> unitCost = GeneratedColumn<int>(
+      'unit_cost', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _totalCostMeta =
+      const VerificationMeta('totalCost');
+  @override
+  late final GeneratedColumn<int> totalCost = GeneratedColumn<int>(
+      'total_cost', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _stockBeforeMeta =
+      const VerificationMeta('stockBefore');
+  @override
+  late final GeneratedColumn<int> stockBefore = GeneratedColumn<int>(
+      'stock_before', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _costBeforeMeta =
+      const VerificationMeta('costBefore');
+  @override
+  late final GeneratedColumn<int> costBefore = GeneratedColumn<int>(
+      'cost_before', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _costAfterMeta =
+      const VerificationMeta('costAfter');
+  @override
+  late final GeneratedColumn<int> costAfter = GeneratedColumn<int>(
+      'cost_after', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  late final GeneratedColumnWithTypeConverter<CashAccount?, String> account =
+      GeneratedColumn<String>('account', aliasedName, true,
+              type: DriftSqlType.string, requiredDuringInsert: false)
+          .withConverter<CashAccount?>($RestocksTable.$converteraccountn);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        productId,
+        productName,
+        quantity,
+        unitCost,
+        totalCost,
+        stockBefore,
+        costBefore,
+        costAfter,
+        account,
+        note,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'restocks';
+  @override
+  VerificationContext validateIntegrity(Insertable<RestockRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(_productIdMeta,
+          productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
+    }
+    if (data.containsKey('product_name')) {
+      context.handle(
+          _productNameMeta,
+          productName.isAcceptableOrUnknown(
+              data['product_name']!, _productNameMeta));
+    } else if (isInserting) {
+      context.missing(_productNameMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(_quantityMeta,
+          quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta));
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('unit_cost')) {
+      context.handle(_unitCostMeta,
+          unitCost.isAcceptableOrUnknown(data['unit_cost']!, _unitCostMeta));
+    } else if (isInserting) {
+      context.missing(_unitCostMeta);
+    }
+    if (data.containsKey('total_cost')) {
+      context.handle(_totalCostMeta,
+          totalCost.isAcceptableOrUnknown(data['total_cost']!, _totalCostMeta));
+    } else if (isInserting) {
+      context.missing(_totalCostMeta);
+    }
+    if (data.containsKey('stock_before')) {
+      context.handle(
+          _stockBeforeMeta,
+          stockBefore.isAcceptableOrUnknown(
+              data['stock_before']!, _stockBeforeMeta));
+    } else if (isInserting) {
+      context.missing(_stockBeforeMeta);
+    }
+    if (data.containsKey('cost_before')) {
+      context.handle(
+          _costBeforeMeta,
+          costBefore.isAcceptableOrUnknown(
+              data['cost_before']!, _costBeforeMeta));
+    } else if (isInserting) {
+      context.missing(_costBeforeMeta);
+    }
+    if (data.containsKey('cost_after')) {
+      context.handle(_costAfterMeta,
+          costAfter.isAcceptableOrUnknown(data['cost_after']!, _costAfterMeta));
+    } else if (isInserting) {
+      context.missing(_costAfterMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RestockRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RestockRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      productId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_id']),
+      productName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_name'])!,
+      quantity: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}quantity'])!,
+      unitCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}unit_cost'])!,
+      totalCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}total_cost'])!,
+      stockBefore: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}stock_before'])!,
+      costBefore: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}cost_before'])!,
+      costAfter: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}cost_after'])!,
+      account: $RestocksTable.$converteraccountn.fromSql(attachedDatabase
+          .typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account'])),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $RestocksTable createAlias(String alias) {
+    return $RestocksTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<CashAccount, String, String> $converteraccount =
+      const EnumNameConverter<CashAccount>(CashAccount.values);
+  static JsonTypeConverter2<CashAccount?, String?, String?> $converteraccountn =
+      JsonTypeConverter2.asNullable($converteraccount);
+}
+
+class RestockRow extends DataClass implements Insertable<RestockRow> {
+  final String id;
+
+  /// Null once the product is deleted; [productName] keeps the history.
+  final String? productId;
+  final String productName;
+  final int quantity;
+
+  /// Purchase price per unit for this delivery.
+  final int unitCost;
+  final int totalCost;
+
+  /// Product stock and average cost just before and after this restock.
+  final int stockBefore;
+  final int costBefore;
+  final int costAfter;
+
+  /// Where the money came from; null if it isn't in the cash book (e.g. paid
+  /// from the owner's pocket or not paid yet).
+  final CashAccount? account;
+  final String note;
+  final DateTime createdAt;
+  const RestockRow(
+      {required this.id,
+      this.productId,
+      required this.productName,
+      required this.quantity,
+      required this.unitCost,
+      required this.totalCost,
+      required this.stockBefore,
+      required this.costBefore,
+      required this.costAfter,
+      this.account,
+      required this.note,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || productId != null) {
+      map['product_id'] = Variable<String>(productId);
+    }
+    map['product_name'] = Variable<String>(productName);
+    map['quantity'] = Variable<int>(quantity);
+    map['unit_cost'] = Variable<int>(unitCost);
+    map['total_cost'] = Variable<int>(totalCost);
+    map['stock_before'] = Variable<int>(stockBefore);
+    map['cost_before'] = Variable<int>(costBefore);
+    map['cost_after'] = Variable<int>(costAfter);
+    if (!nullToAbsent || account != null) {
+      map['account'] =
+          Variable<String>($RestocksTable.$converteraccountn.toSql(account));
+    }
+    map['note'] = Variable<String>(note);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  RestocksCompanion toCompanion(bool nullToAbsent) {
+    return RestocksCompanion(
+      id: Value(id),
+      productId: productId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(productId),
+      productName: Value(productName),
+      quantity: Value(quantity),
+      unitCost: Value(unitCost),
+      totalCost: Value(totalCost),
+      stockBefore: Value(stockBefore),
+      costBefore: Value(costBefore),
+      costAfter: Value(costAfter),
+      account: account == null && nullToAbsent
+          ? const Value.absent()
+          : Value(account),
+      note: Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory RestockRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RestockRow(
+      id: serializer.fromJson<String>(json['id']),
+      productId: serializer.fromJson<String?>(json['productId']),
+      productName: serializer.fromJson<String>(json['productName']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      unitCost: serializer.fromJson<int>(json['unitCost']),
+      totalCost: serializer.fromJson<int>(json['totalCost']),
+      stockBefore: serializer.fromJson<int>(json['stockBefore']),
+      costBefore: serializer.fromJson<int>(json['costBefore']),
+      costAfter: serializer.fromJson<int>(json['costAfter']),
+      account: $RestocksTable.$converteraccountn
+          .fromJson(serializer.fromJson<String?>(json['account'])),
+      note: serializer.fromJson<String>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'productId': serializer.toJson<String?>(productId),
+      'productName': serializer.toJson<String>(productName),
+      'quantity': serializer.toJson<int>(quantity),
+      'unitCost': serializer.toJson<int>(unitCost),
+      'totalCost': serializer.toJson<int>(totalCost),
+      'stockBefore': serializer.toJson<int>(stockBefore),
+      'costBefore': serializer.toJson<int>(costBefore),
+      'costAfter': serializer.toJson<int>(costAfter),
+      'account': serializer
+          .toJson<String?>($RestocksTable.$converteraccountn.toJson(account)),
+      'note': serializer.toJson<String>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  RestockRow copyWith(
+          {String? id,
+          Value<String?> productId = const Value.absent(),
+          String? productName,
+          int? quantity,
+          int? unitCost,
+          int? totalCost,
+          int? stockBefore,
+          int? costBefore,
+          int? costAfter,
+          Value<CashAccount?> account = const Value.absent(),
+          String? note,
+          DateTime? createdAt}) =>
+      RestockRow(
+        id: id ?? this.id,
+        productId: productId.present ? productId.value : this.productId,
+        productName: productName ?? this.productName,
+        quantity: quantity ?? this.quantity,
+        unitCost: unitCost ?? this.unitCost,
+        totalCost: totalCost ?? this.totalCost,
+        stockBefore: stockBefore ?? this.stockBefore,
+        costBefore: costBefore ?? this.costBefore,
+        costAfter: costAfter ?? this.costAfter,
+        account: account.present ? account.value : this.account,
+        note: note ?? this.note,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  RestockRow copyWithCompanion(RestocksCompanion data) {
+    return RestockRow(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      productName:
+          data.productName.present ? data.productName.value : this.productName,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      unitCost: data.unitCost.present ? data.unitCost.value : this.unitCost,
+      totalCost: data.totalCost.present ? data.totalCost.value : this.totalCost,
+      stockBefore:
+          data.stockBefore.present ? data.stockBefore.value : this.stockBefore,
+      costBefore:
+          data.costBefore.present ? data.costBefore.value : this.costBefore,
+      costAfter: data.costAfter.present ? data.costAfter.value : this.costAfter,
+      account: data.account.present ? data.account.value : this.account,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RestockRow(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('productName: $productName, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitCost: $unitCost, ')
+          ..write('totalCost: $totalCost, ')
+          ..write('stockBefore: $stockBefore, ')
+          ..write('costBefore: $costBefore, ')
+          ..write('costAfter: $costAfter, ')
+          ..write('account: $account, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      productId,
+      productName,
+      quantity,
+      unitCost,
+      totalCost,
+      stockBefore,
+      costBefore,
+      costAfter,
+      account,
+      note,
+      createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RestockRow &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.productName == this.productName &&
+          other.quantity == this.quantity &&
+          other.unitCost == this.unitCost &&
+          other.totalCost == this.totalCost &&
+          other.stockBefore == this.stockBefore &&
+          other.costBefore == this.costBefore &&
+          other.costAfter == this.costAfter &&
+          other.account == this.account &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class RestocksCompanion extends UpdateCompanion<RestockRow> {
+  final Value<String> id;
+  final Value<String?> productId;
+  final Value<String> productName;
+  final Value<int> quantity;
+  final Value<int> unitCost;
+  final Value<int> totalCost;
+  final Value<int> stockBefore;
+  final Value<int> costBefore;
+  final Value<int> costAfter;
+  final Value<CashAccount?> account;
+  final Value<String> note;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const RestocksCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.productName = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.unitCost = const Value.absent(),
+    this.totalCost = const Value.absent(),
+    this.stockBefore = const Value.absent(),
+    this.costBefore = const Value.absent(),
+    this.costAfter = const Value.absent(),
+    this.account = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RestocksCompanion.insert({
+    required String id,
+    this.productId = const Value.absent(),
+    required String productName,
+    required int quantity,
+    required int unitCost,
+    required int totalCost,
+    required int stockBefore,
+    required int costBefore,
+    required int costAfter,
+    this.account = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        productName = Value(productName),
+        quantity = Value(quantity),
+        unitCost = Value(unitCost),
+        totalCost = Value(totalCost),
+        stockBefore = Value(stockBefore),
+        costBefore = Value(costBefore),
+        costAfter = Value(costAfter),
+        createdAt = Value(createdAt);
+  static Insertable<RestockRow> custom({
+    Expression<String>? id,
+    Expression<String>? productId,
+    Expression<String>? productName,
+    Expression<int>? quantity,
+    Expression<int>? unitCost,
+    Expression<int>? totalCost,
+    Expression<int>? stockBefore,
+    Expression<int>? costBefore,
+    Expression<int>? costAfter,
+    Expression<String>? account,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (productName != null) 'product_name': productName,
+      if (quantity != null) 'quantity': quantity,
+      if (unitCost != null) 'unit_cost': unitCost,
+      if (totalCost != null) 'total_cost': totalCost,
+      if (stockBefore != null) 'stock_before': stockBefore,
+      if (costBefore != null) 'cost_before': costBefore,
+      if (costAfter != null) 'cost_after': costAfter,
+      if (account != null) 'account': account,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RestocksCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? productId,
+      Value<String>? productName,
+      Value<int>? quantity,
+      Value<int>? unitCost,
+      Value<int>? totalCost,
+      Value<int>? stockBefore,
+      Value<int>? costBefore,
+      Value<int>? costAfter,
+      Value<CashAccount?>? account,
+      Value<String>? note,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return RestocksCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      productName: productName ?? this.productName,
+      quantity: quantity ?? this.quantity,
+      unitCost: unitCost ?? this.unitCost,
+      totalCost: totalCost ?? this.totalCost,
+      stockBefore: stockBefore ?? this.stockBefore,
+      costBefore: costBefore ?? this.costBefore,
+      costAfter: costAfter ?? this.costAfter,
+      account: account ?? this.account,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (productName.present) {
+      map['product_name'] = Variable<String>(productName.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (unitCost.present) {
+      map['unit_cost'] = Variable<int>(unitCost.value);
+    }
+    if (totalCost.present) {
+      map['total_cost'] = Variable<int>(totalCost.value);
+    }
+    if (stockBefore.present) {
+      map['stock_before'] = Variable<int>(stockBefore.value);
+    }
+    if (costBefore.present) {
+      map['cost_before'] = Variable<int>(costBefore.value);
+    }
+    if (costAfter.present) {
+      map['cost_after'] = Variable<int>(costAfter.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(
+          $RestocksTable.$converteraccountn.toSql(account.value));
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RestocksCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('productName: $productName, ')
+          ..write('quantity: $quantity, ')
+          ..write('unitCost: $unitCost, ')
+          ..write('totalCost: $totalCost, ')
+          ..write('stockBefore: $stockBefore, ')
+          ..write('costBefore: $costBefore, ')
+          ..write('costAfter: $costAfter, ')
+          ..write('account: $account, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CashEntriesTable extends CashEntries
     with TableInfo<$CashEntriesTable, CashEntryRow> {
   @override
@@ -2247,6 +2867,15 @@ class $CashEntriesTable extends CashEntries
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _restockIdMeta =
+      const VerificationMeta('restockId');
+  @override
+  late final GeneratedColumn<String> restockId = GeneratedColumn<String>(
+      'restock_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES restocks (id) ON DELETE CASCADE'));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -2258,7 +2887,8 @@ class $CashEntriesTable extends CashEntries
         note,
         saleId,
         customerId,
-        createdAt
+        createdAt,
+        restockId
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2305,6 +2935,10 @@ class $CashEntriesTable extends CashEntries
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('restock_id')) {
+      context.handle(_restockIdMeta,
+          restockId.isAcceptableOrUnknown(data['restock_id']!, _restockIdMeta));
+    }
     return context;
   }
 
@@ -2337,6 +2971,8 @@ class $CashEntriesTable extends CashEntries
           .read(DriftSqlType.string, data['${effectivePrefix}customer_id']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      restockId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}restock_id']),
     );
   }
 
@@ -2372,6 +3008,9 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
   /// Set for kasbon payments.
   final String? customerId;
   final DateTime createdAt;
+
+  /// Set for the payment of a restock.
+  final String? restockId;
   const CashEntryRow(
       {required this.id,
       required this.date,
@@ -2382,7 +3021,8 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
       required this.note,
       this.saleId,
       this.customerId,
-      required this.createdAt});
+      required this.createdAt,
+      this.restockId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2409,6 +3049,9 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
       map['customer_id'] = Variable<String>(customerId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || restockId != null) {
+      map['restock_id'] = Variable<String>(restockId);
+    }
     return map;
   }
 
@@ -2427,6 +3070,9 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
           ? const Value.absent()
           : Value(customerId),
       createdAt: Value(createdAt),
+      restockId: restockId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(restockId),
     );
   }
 
@@ -2447,6 +3093,7 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
       saleId: serializer.fromJson<String?>(json['saleId']),
       customerId: serializer.fromJson<String?>(json['customerId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      restockId: serializer.fromJson<String?>(json['restockId']),
     );
   }
   @override
@@ -2466,6 +3113,7 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
       'saleId': serializer.toJson<String?>(saleId),
       'customerId': serializer.toJson<String?>(customerId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'restockId': serializer.toJson<String?>(restockId),
     };
   }
 
@@ -2479,7 +3127,8 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
           String? note,
           Value<String?> saleId = const Value.absent(),
           Value<String?> customerId = const Value.absent(),
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          Value<String?> restockId = const Value.absent()}) =>
       CashEntryRow(
         id: id ?? this.id,
         date: date ?? this.date,
@@ -2491,6 +3140,7 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
         saleId: saleId.present ? saleId.value : this.saleId,
         customerId: customerId.present ? customerId.value : this.customerId,
         createdAt: createdAt ?? this.createdAt,
+        restockId: restockId.present ? restockId.value : this.restockId,
       );
   CashEntryRow copyWithCompanion(CashEntriesCompanion data) {
     return CashEntryRow(
@@ -2505,6 +3155,7 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
       customerId:
           data.customerId.present ? data.customerId.value : this.customerId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      restockId: data.restockId.present ? data.restockId.value : this.restockId,
     );
   }
 
@@ -2520,14 +3171,15 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
           ..write('note: $note, ')
           ..write('saleId: $saleId, ')
           ..write('customerId: $customerId, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('restockId: $restockId')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(id, date, account, direction, category,
-      amount, note, saleId, customerId, createdAt);
+      amount, note, saleId, customerId, createdAt, restockId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2541,7 +3193,8 @@ class CashEntryRow extends DataClass implements Insertable<CashEntryRow> {
           other.note == this.note &&
           other.saleId == this.saleId &&
           other.customerId == this.customerId &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.restockId == this.restockId);
 }
 
 class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
@@ -2555,6 +3208,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
   final Value<String?> saleId;
   final Value<String?> customerId;
   final Value<DateTime> createdAt;
+  final Value<String?> restockId;
   final Value<int> rowid;
   const CashEntriesCompanion({
     this.id = const Value.absent(),
@@ -2567,6 +3221,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
     this.saleId = const Value.absent(),
     this.customerId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.restockId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CashEntriesCompanion.insert({
@@ -2580,6 +3235,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
     this.saleId = const Value.absent(),
     this.customerId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.restockId = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         date = Value(date),
@@ -2598,6 +3254,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
     Expression<String>? saleId,
     Expression<String>? customerId,
     Expression<DateTime>? createdAt,
+    Expression<String>? restockId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2611,6 +3268,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
       if (saleId != null) 'sale_id': saleId,
       if (customerId != null) 'customer_id': customerId,
       if (createdAt != null) 'created_at': createdAt,
+      if (restockId != null) 'restock_id': restockId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2626,6 +3284,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
       Value<String?>? saleId,
       Value<String?>? customerId,
       Value<DateTime>? createdAt,
+      Value<String?>? restockId,
       Value<int>? rowid}) {
     return CashEntriesCompanion(
       id: id ?? this.id,
@@ -2638,6 +3297,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
       saleId: saleId ?? this.saleId,
       customerId: customerId ?? this.customerId,
       createdAt: createdAt ?? this.createdAt,
+      restockId: restockId ?? this.restockId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2678,6 +3338,9 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (restockId.present) {
+      map['restock_id'] = Variable<String>(restockId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2697,6 +3360,7 @@ class CashEntriesCompanion extends UpdateCompanion<CashEntryRow> {
           ..write('saleId: $saleId, ')
           ..write('customerId: $customerId, ')
           ..write('createdAt: $createdAt, ')
+          ..write('restockId: $restockId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2712,6 +3376,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CustomersTable customers = $CustomersTable(this);
   late final $SalesTable sales = $SalesTable(this);
   late final $SaleItemsTable saleItems = $SaleItemsTable(this);
+  late final $RestocksTable restocks = $RestocksTable(this);
   late final $CashEntriesTable cashEntries = $CashEntriesTable(this);
   late final Index salesCreatedAt = Index('sales_created_at',
       'CREATE INDEX sales_created_at ON sales (created_at)');
@@ -2719,6 +3384,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'sales_customer', 'CREATE INDEX sales_customer ON sales (customer_id)');
   late final Index saleItemsSale = Index('sale_items_sale',
       'CREATE INDEX sale_items_sale ON sale_items (sale_id)');
+  late final Index restocksCreatedAt = Index('restocks_created_at',
+      'CREATE INDEX restocks_created_at ON restocks (created_at)');
   late final Index cashEntriesDate = Index('cash_entries_date',
       'CREATE INDEX cash_entries_date ON cash_entries (date)');
   late final Index cashEntriesCustomer = Index('cash_entries_customer',
@@ -2734,10 +3401,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         customers,
         sales,
         saleItems,
+        restocks,
         cashEntries,
         salesCreatedAt,
         salesCustomer,
         saleItemsSale,
+        restocksCreatedAt,
         cashEntriesDate,
         cashEntriesCustomer
       ];
@@ -2759,7 +3428,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
             ],
           ),
           WritePropagation(
+            on: TableUpdateQuery.onTableName('products',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('restocks', kind: UpdateKind.update),
+            ],
+          ),
+          WritePropagation(
             on: TableUpdateQuery.onTableName('sales',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('cash_entries', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('restocks',
                 limitUpdateKind: UpdateKind.delete),
             result: [
               TableUpdate('cash_entries', kind: UpdateKind.delete),
@@ -2812,6 +3495,20 @@ final class $$ProductsTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$RestocksTable, List<RestockRow>>
+      _restocksRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.restocks,
+              aliasName: 'products__id__restocks__product_id');
+
+  $$RestocksTableProcessedTableManager get restocksRefs {
+    final manager = $$RestocksTableTableManager($_db, $_db.restocks)
+        .filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_restocksRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$ProductsTableFilterComposer
@@ -2860,6 +3557,27 @@ class $$ProductsTableFilterComposer
             $$SaleItemsTableFilterComposer(
               $db: $db,
               $table: $db.saleItems,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> restocksRefs(
+      Expression<bool> Function($$RestocksTableFilterComposer f) f) {
+    final $$RestocksTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.restocks,
+        getReferencedColumn: (t) => t.productId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RestocksTableFilterComposer(
+              $db: $db,
+              $table: $db.restocks,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -2956,6 +3674,27 @@ class $$ProductsTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> restocksRefs<T extends Object>(
+      Expression<T> Function($$RestocksTableAnnotationComposer a) f) {
+    final $$RestocksTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.restocks,
+        getReferencedColumn: (t) => t.productId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RestocksTableAnnotationComposer(
+              $db: $db,
+              $table: $db.restocks,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$ProductsTableTableManager extends RootTableManager<
@@ -2969,7 +3708,7 @@ class $$ProductsTableTableManager extends RootTableManager<
     $$ProductsTableUpdateCompanionBuilder,
     (ProductRow, $$ProductsTableReferences),
     ProductRow,
-    PrefetchHooks Function({bool saleItemsRefs})> {
+    PrefetchHooks Function({bool saleItemsRefs, bool restocksRefs})> {
   $$ProductsTableTableManager(_$AppDatabase db, $ProductsTable table)
       : super(TableManagerState(
           db: db,
@@ -3030,10 +3769,14 @@ class $$ProductsTableTableManager extends RootTableManager<
                     $$ProductsTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({saleItemsRefs = false}) {
+          prefetchHooksCallback: (
+              {saleItemsRefs = false, restocksRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (saleItemsRefs) db.saleItems],
+              explicitlyWatchedTables: [
+                if (saleItemsRefs) db.saleItems,
+                if (restocksRefs) db.restocks
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
@@ -3046,6 +3789,18 @@ class $$ProductsTableTableManager extends RootTableManager<
                         managerFromTypedResult: (p0) =>
                             $$ProductsTableReferences(db, table, p0)
                                 .saleItemsRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'product_id',
+                        typedResults: items),
+                  if (restocksRefs)
+                    await $_getPrefetchedDataByColumns<ProductRow,
+                            $ProductsTable, RestockRow, $RestocksTable>(
+                        currentTable: table,
+                        referencedTable:
+                            $$ProductsTableReferences._restocksRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$ProductsTableReferences(db, table, p0)
+                                .restocksRefs,
                         currentColumn: 'id',
                         referencedColumn: 'product_id',
                         typedResults: items)
@@ -3067,7 +3822,7 @@ typedef $$ProductsTableProcessedTableManager = ProcessedTableManager<
     $$ProductsTableUpdateCompanionBuilder,
     (ProductRow, $$ProductsTableReferences),
     ProductRow,
-    PrefetchHooks Function({bool saleItemsRefs})>;
+    PrefetchHooks Function({bool saleItemsRefs, bool restocksRefs})>;
 typedef $$ShopProfilesTableCreateCompanionBuilder = ShopProfilesCompanion
     Function({
   Value<int> id,
@@ -4575,6 +5330,455 @@ typedef $$SaleItemsTableProcessedTableManager = ProcessedTableManager<
     (SaleItemRow, $$SaleItemsTableReferences),
     SaleItemRow,
     PrefetchHooks Function({bool saleId, bool productId})>;
+typedef $$RestocksTableCreateCompanionBuilder = RestocksCompanion Function({
+  required String id,
+  Value<String?> productId,
+  required String productName,
+  required int quantity,
+  required int unitCost,
+  required int totalCost,
+  required int stockBefore,
+  required int costBefore,
+  required int costAfter,
+  Value<CashAccount?> account,
+  Value<String> note,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$RestocksTableUpdateCompanionBuilder = RestocksCompanion Function({
+  Value<String> id,
+  Value<String?> productId,
+  Value<String> productName,
+  Value<int> quantity,
+  Value<int> unitCost,
+  Value<int> totalCost,
+  Value<int> stockBefore,
+  Value<int> costBefore,
+  Value<int> costAfter,
+  Value<CashAccount?> account,
+  Value<String> note,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+final class $$RestocksTableReferences
+    extends BaseReferences<_$AppDatabase, $RestocksTable, RestockRow> {
+  $$RestocksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('restocks__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager? get productId {
+    final $_column = $_itemColumn<String>('product_id');
+    if ($_column == null) return null;
+    final manager = $$ProductsTableTableManager($_db, $_db.products)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static MultiTypedResultKey<$CashEntriesTable, List<CashEntryRow>>
+      _cashEntriesRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.cashEntries,
+              aliasName: 'restocks__id__cash_entries__restock_id');
+
+  $$CashEntriesTableProcessedTableManager get cashEntriesRefs {
+    final manager = $$CashEntriesTableTableManager($_db, $_db.cashEntries)
+        .filter((f) => f.restockId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cashEntriesRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$RestocksTableFilterComposer
+    extends Composer<_$AppDatabase, $RestocksTable> {
+  $$RestocksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get productName => $composableBuilder(
+      column: $table.productName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get unitCost => $composableBuilder(
+      column: $table.unitCost, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get totalCost => $composableBuilder(
+      column: $table.totalCost, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get stockBefore => $composableBuilder(
+      column: $table.stockBefore, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get costBefore => $composableBuilder(
+      column: $table.costBefore, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get costAfter => $composableBuilder(
+      column: $table.costAfter, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<CashAccount?, CashAccount, String>
+      get account => $composableBuilder(
+          column: $table.account,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productId,
+        referencedTable: $db.products,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductsTableFilterComposer(
+              $db: $db,
+              $table: $db.products,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  Expression<bool> cashEntriesRefs(
+      Expression<bool> Function($$CashEntriesTableFilterComposer f) f) {
+    final $$CashEntriesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.cashEntries,
+        getReferencedColumn: (t) => t.restockId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$CashEntriesTableFilterComposer(
+              $db: $db,
+              $table: $db.cashEntries,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$RestocksTableOrderingComposer
+    extends Composer<_$AppDatabase, $RestocksTable> {
+  $$RestocksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get productName => $composableBuilder(
+      column: $table.productName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get unitCost => $composableBuilder(
+      column: $table.unitCost, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get totalCost => $composableBuilder(
+      column: $table.totalCost, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get stockBefore => $composableBuilder(
+      column: $table.stockBefore, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get costBefore => $composableBuilder(
+      column: $table.costBefore, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get costAfter => $composableBuilder(
+      column: $table.costAfter, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get account => $composableBuilder(
+      column: $table.account, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productId,
+        referencedTable: $db.products,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductsTableOrderingComposer(
+              $db: $db,
+              $table: $db.products,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RestocksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RestocksTable> {
+  $$RestocksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get productName => $composableBuilder(
+      column: $table.productName, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get unitCost =>
+      $composableBuilder(column: $table.unitCost, builder: (column) => column);
+
+  GeneratedColumn<int> get totalCost =>
+      $composableBuilder(column: $table.totalCost, builder: (column) => column);
+
+  GeneratedColumn<int> get stockBefore => $composableBuilder(
+      column: $table.stockBefore, builder: (column) => column);
+
+  GeneratedColumn<int> get costBefore => $composableBuilder(
+      column: $table.costBefore, builder: (column) => column);
+
+  GeneratedColumn<int> get costAfter =>
+      $composableBuilder(column: $table.costAfter, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CashAccount?, String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.productId,
+        referencedTable: $db.products,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.products,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  Expression<T> cashEntriesRefs<T extends Object>(
+      Expression<T> Function($$CashEntriesTableAnnotationComposer a) f) {
+    final $$CashEntriesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.cashEntries,
+        getReferencedColumn: (t) => t.restockId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$CashEntriesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.cashEntries,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$RestocksTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RestocksTable,
+    RestockRow,
+    $$RestocksTableFilterComposer,
+    $$RestocksTableOrderingComposer,
+    $$RestocksTableAnnotationComposer,
+    $$RestocksTableCreateCompanionBuilder,
+    $$RestocksTableUpdateCompanionBuilder,
+    (RestockRow, $$RestocksTableReferences),
+    RestockRow,
+    PrefetchHooks Function({bool productId, bool cashEntriesRefs})> {
+  $$RestocksTableTableManager(_$AppDatabase db, $RestocksTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RestocksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RestocksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RestocksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> productId = const Value.absent(),
+            Value<String> productName = const Value.absent(),
+            Value<int> quantity = const Value.absent(),
+            Value<int> unitCost = const Value.absent(),
+            Value<int> totalCost = const Value.absent(),
+            Value<int> stockBefore = const Value.absent(),
+            Value<int> costBefore = const Value.absent(),
+            Value<int> costAfter = const Value.absent(),
+            Value<CashAccount?> account = const Value.absent(),
+            Value<String> note = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RestocksCompanion(
+            id: id,
+            productId: productId,
+            productName: productName,
+            quantity: quantity,
+            unitCost: unitCost,
+            totalCost: totalCost,
+            stockBefore: stockBefore,
+            costBefore: costBefore,
+            costAfter: costAfter,
+            account: account,
+            note: note,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> productId = const Value.absent(),
+            required String productName,
+            required int quantity,
+            required int unitCost,
+            required int totalCost,
+            required int stockBefore,
+            required int costBefore,
+            required int costAfter,
+            Value<CashAccount?> account = const Value.absent(),
+            Value<String> note = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RestocksCompanion.insert(
+            id: id,
+            productId: productId,
+            productName: productName,
+            quantity: quantity,
+            unitCost: unitCost,
+            totalCost: totalCost,
+            stockBefore: stockBefore,
+            costBefore: costBefore,
+            costAfter: costAfter,
+            account: account,
+            note: note,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$RestocksTable, RestockRow>(table),
+                    $$RestocksTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {productId = false, cashEntriesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (cashEntriesRefs) db.cashEntries],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (productId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.productId,
+                    referencedTable:
+                        $$RestocksTableReferences._productIdTable(db),
+                    referencedColumn:
+                        $$RestocksTableReferences._productIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (cashEntriesRefs)
+                    await $_getPrefetchedDataByColumns<RestockRow,
+                            $RestocksTable, CashEntryRow, $CashEntriesTable>(
+                        currentTable: table,
+                        referencedTable:
+                            $$RestocksTableReferences._cashEntriesRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$RestocksTableReferences(db, table, p0)
+                                .cashEntriesRefs,
+                        currentColumn: 'id',
+                        referencedColumn: 'restock_id',
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$RestocksTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RestocksTable,
+    RestockRow,
+    $$RestocksTableFilterComposer,
+    $$RestocksTableOrderingComposer,
+    $$RestocksTableAnnotationComposer,
+    $$RestocksTableCreateCompanionBuilder,
+    $$RestocksTableUpdateCompanionBuilder,
+    (RestockRow, $$RestocksTableReferences),
+    RestockRow,
+    PrefetchHooks Function({bool productId, bool cashEntriesRefs})>;
 typedef $$CashEntriesTableCreateCompanionBuilder = CashEntriesCompanion
     Function({
   required String id,
@@ -4587,6 +5791,7 @@ typedef $$CashEntriesTableCreateCompanionBuilder = CashEntriesCompanion
   Value<String?> saleId,
   Value<String?> customerId,
   Value<DateTime> createdAt,
+  Value<String?> restockId,
   Value<int> rowid,
 });
 typedef $$CashEntriesTableUpdateCompanionBuilder = CashEntriesCompanion
@@ -4601,6 +5806,7 @@ typedef $$CashEntriesTableUpdateCompanionBuilder = CashEntriesCompanion
   Value<String?> saleId,
   Value<String?> customerId,
   Value<DateTime> createdAt,
+  Value<String?> restockId,
   Value<int> rowid,
 });
 
@@ -4631,6 +5837,20 @@ final class $$CashEntriesTableReferences
     final manager = $$CustomersTableTableManager($_db, $_db.customers)
         .filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_customerIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $RestocksTable _restockIdTable(_$AppDatabase db) =>
+      db.restocks.createAlias('cash_entries__restock_id__restocks__id');
+
+  $$RestocksTableProcessedTableManager? get restockId {
+    final $_column = $_itemColumn<String>('restock_id');
+    if ($_column == null) return null;
+    final manager = $$RestocksTableTableManager($_db, $_db.restocks)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_restockIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: [item]));
@@ -4715,6 +5935,26 @@ class $$CashEntriesTableFilterComposer
             ));
     return composer;
   }
+
+  $$RestocksTableFilterComposer get restockId {
+    final $$RestocksTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.restockId,
+        referencedTable: $db.restocks,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RestocksTableFilterComposer(
+              $db: $db,
+              $table: $db.restocks,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$CashEntriesTableOrderingComposer
@@ -4782,6 +6022,26 @@ class $$CashEntriesTableOrderingComposer
             $$CustomersTableOrderingComposer(
               $db: $db,
               $table: $db.customers,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$RestocksTableOrderingComposer get restockId {
+    final $$RestocksTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.restockId,
+        referencedTable: $db.restocks,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RestocksTableOrderingComposer(
+              $db: $db,
+              $table: $db.restocks,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -4863,6 +6123,26 @@ class $$CashEntriesTableAnnotationComposer
             ));
     return composer;
   }
+
+  $$RestocksTableAnnotationComposer get restockId {
+    final $$RestocksTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.restockId,
+        referencedTable: $db.restocks,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RestocksTableAnnotationComposer(
+              $db: $db,
+              $table: $db.restocks,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$CashEntriesTableTableManager extends RootTableManager<
@@ -4876,7 +6156,7 @@ class $$CashEntriesTableTableManager extends RootTableManager<
     $$CashEntriesTableUpdateCompanionBuilder,
     (CashEntryRow, $$CashEntriesTableReferences),
     CashEntryRow,
-    PrefetchHooks Function({bool saleId, bool customerId})> {
+    PrefetchHooks Function({bool saleId, bool customerId, bool restockId})> {
   $$CashEntriesTableTableManager(_$AppDatabase db, $CashEntriesTable table)
       : super(TableManagerState(
           db: db,
@@ -4898,6 +6178,7 @@ class $$CashEntriesTableTableManager extends RootTableManager<
             Value<String?> saleId = const Value.absent(),
             Value<String?> customerId = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> restockId = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               CashEntriesCompanion(
@@ -4911,6 +6192,7 @@ class $$CashEntriesTableTableManager extends RootTableManager<
             saleId: saleId,
             customerId: customerId,
             createdAt: createdAt,
+            restockId: restockId,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -4924,6 +6206,7 @@ class $$CashEntriesTableTableManager extends RootTableManager<
             Value<String?> saleId = const Value.absent(),
             Value<String?> customerId = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> restockId = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               CashEntriesCompanion.insert(
@@ -4937,6 +6220,7 @@ class $$CashEntriesTableTableManager extends RootTableManager<
             saleId: saleId,
             customerId: customerId,
             createdAt: createdAt,
+            restockId: restockId,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -4945,7 +6229,8 @@ class $$CashEntriesTableTableManager extends RootTableManager<
                     $$CashEntriesTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({saleId = false, customerId = false}) {
+          prefetchHooksCallback: (
+              {saleId = false, customerId = false, restockId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -4982,6 +6267,16 @@ class $$CashEntriesTableTableManager extends RootTableManager<
                         $$CashEntriesTableReferences._customerIdTable(db).id,
                   ) as T;
                 }
+                if (restockId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.restockId,
+                    referencedTable:
+                        $$CashEntriesTableReferences._restockIdTable(db),
+                    referencedColumn:
+                        $$CashEntriesTableReferences._restockIdTable(db).id,
+                  ) as T;
+                }
 
                 return state;
               },
@@ -5004,7 +6299,7 @@ typedef $$CashEntriesTableProcessedTableManager = ProcessedTableManager<
     $$CashEntriesTableUpdateCompanionBuilder,
     (CashEntryRow, $$CashEntriesTableReferences),
     CashEntryRow,
-    PrefetchHooks Function({bool saleId, bool customerId})>;
+    PrefetchHooks Function({bool saleId, bool customerId, bool restockId})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5021,6 +6316,8 @@ class $AppDatabaseManager {
       $$SalesTableTableManager(_db, _db.sales);
   $$SaleItemsTableTableManager get saleItems =>
       $$SaleItemsTableTableManager(_db, _db.saleItems);
+  $$RestocksTableTableManager get restocks =>
+      $$RestocksTableTableManager(_db, _db.restocks);
   $$CashEntriesTableTableManager get cashEntries =>
       $$CashEntriesTableTableManager(_db, _db.cashEntries);
 }

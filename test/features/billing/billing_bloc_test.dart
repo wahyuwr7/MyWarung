@@ -108,7 +108,8 @@ void main() {
     await settle();
     await sub.cancel();
 
-    expect(errors, ['Product not found: 999', 'Product not found: 999']);
+    expect(errors,
+        ['Produk tidak ditemukan: 999', 'Produk tidak ditemukan: 999']);
     expect(bloc.state.error, isNull);
     expect(bloc.state.cartItems, isEmpty);
   });
@@ -121,5 +122,57 @@ void main() {
 
     expect(bloc.state.cartItems, isEmpty);
     expect(bloc.state.totalAmount, 0);
+  });
+
+  group('stock', () {
+    const lastOne = Product(
+        id: 'p3', name: 'Kopi', barcode: '333', price: 2000, stock: 1);
+    const soldOut =
+        Product(id: 'p4', name: 'Gula', barcode: '444', price: 15000);
+
+    Future<List<String>> errorsWhile(Future<void> Function() body) async {
+      final errors = <String>[];
+      final sub = bloc.stream
+          .where((s) => s.error != null)
+          .listen((s) => errors.add(s.error!));
+      await body();
+      await settle();
+      await sub.cancel();
+      return errors;
+    }
+
+    test('a sold-out product cannot be added', () async {
+      final errors = await errorsWhile(
+          () async => bloc.add(const AddProductToCartEvent(soldOut)));
+      expect(errors, ['Stok Gula habis']);
+      expect(bloc.state.cartItems, isEmpty);
+    });
+
+    test('scanning again stops at the stock on hand', () async {
+      final errors = await errorsWhile(() async => bloc
+        ..add(const AddProductToCartEvent(lastOne))
+        ..add(const AddProductToCartEvent(lastOne)));
+      expect(errors, ['Stok Kopi tinggal 1, semua sudah di keranjang']);
+      expect(bloc.state.cartItems.single.quantity, 1);
+    });
+
+    test('quantity can not be raised above stock', () async {
+      final errors = await errorsWhile(() async => bloc
+        ..add(const AddProductToCartEvent(teh))
+        ..add(const UpdateQuantityEvent('p2', 5))
+        ..add(const UpdateQuantityEvent('p2', 6)));
+      expect(errors, hasLength(1));
+      expect(bloc.state.cartItems.single.quantity, 5);
+    });
+
+    test('a fresh scan updates the stock the cart knows about', () async {
+      bloc.add(const AddProductToCartEvent(lastOne));
+      await settle();
+      // Restocked meanwhile: the next scan carries the new stock.
+      bloc.add(AddProductToCartEvent(lastOne.copyWith(stock: 3)));
+      await settle();
+      expect(bloc.state.cartItems.single.quantity, 2);
+      expect(bloc.state.cartItems.single.product.stock, 3);
+    });
   });
 }

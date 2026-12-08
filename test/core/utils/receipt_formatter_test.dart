@@ -85,6 +85,6 @@ void main() {
 
   test('QRIS receipt', () {
     final r = formatter.format(shop, sale(PaymentMethod.qris));
-    expect(r.body, contains('Bayar                       QRIS'));
+    expect(r.body, contains('Bayar         QRIS/Bank Transfer'));
   });
 }

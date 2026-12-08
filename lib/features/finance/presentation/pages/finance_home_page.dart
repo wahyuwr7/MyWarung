@@ -113,6 +113,12 @@ class FinanceHomePage extends StatelessWidget {
                   onTap: () => open('/finance/profit-loss'),
                 ),
                 _MenuTile(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Riwayat Restok',
+                  subtitle: 'Barang masuk dan harga modalnya',
+                  onTap: () => open('/products/restocks'),
+                ),
+                _MenuTile(
                   icon: Icons.people_outline,
                   title: 'Kasbon Pelanggan',
                   subtitle: 'Hutang pelanggan dan pembayarannya',

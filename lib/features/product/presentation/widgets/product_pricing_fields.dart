@@ -94,9 +94,10 @@ class ProductPricingFields extends StatelessWidget {
         const InputLabel(text: 'Stok'),
         TextFormField(
           controller: controllers.stock,
-          keyboardType: const TextInputType.numberWithOptions(signed: true),
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: const InputDecoration(suffixText: 'pcs'),
-          validator: AppValidators.wholeNumber,
+          validator: AppValidators.stock,
         ),
       ],
     );

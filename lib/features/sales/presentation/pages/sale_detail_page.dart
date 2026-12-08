@@ -9,7 +9,9 @@ import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/info_card.dart';
 import '../../../shop/presentation/bloc/shop_bloc.dart';
 import '../../domain/entities/payment_method.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../domain/entities/sale.dart';
+import 'invoice_page.dart';
 import '../cubit/sales_cubits.dart';
 import 'sales_history_page.dart';
 
@@ -122,6 +124,20 @@ class SaleDetailPage extends StatelessWidget {
                   onPressed: () => _reprint(context, sale),
                   icon: const Icon(Icons.print),
                   label: const Text('Cetak Ulang Struk'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50)),
+                  onPressed: () {
+                    final shop = context.read<ShopBloc>().state;
+                    openInvoice(context,
+                        shop is ShopLoaded ? shop.shop : const Shop(), sale);
+                  },
+                  icon: const Icon(Icons.share),
+                  label: const Text('Struk Digital (Bagikan)'),
                 ),
               ),
             ],

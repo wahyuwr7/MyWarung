@@ -1,11 +1,17 @@
 import 'package:get_it/get_it.dart';
 import 'database/app_database.dart';
 import 'database/legacy_hive_migration.dart';
+import 'services/file_share_service.dart';
+import '../features/backup/data/backup_repository.dart';
 import '../../features/billing/presentation/bloc/billing_bloc.dart';
 import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
 import '../../features/product/domain/usecases/product_usecases.dart';
 import '../../features/product/presentation/bloc/product_bloc.dart';
+import '../features/product/data/repositories/restock_repository_impl.dart';
+import '../features/product/domain/repositories/restock_repository.dart';
+import '../features/product/domain/usecases/restock_usecases.dart';
+import '../features/product/presentation/cubit/restock_cubits.dart';
 import '../../features/shop/data/repositories/shop_repository_impl.dart';
 import '../../features/shop/domain/repositories/shop_repository.dart';
 import '../../features/shop/domain/usecases/shop_usecases.dart';
@@ -34,6 +40,8 @@ Future<void> init() async {
   // Core - Database
   sl.registerLazySingleton<AppDatabase>(() => AppDatabase());
   sl.registerLazySingleton(() => LegacyHiveMigration(sl()));
+  sl.registerLazySingleton(() => FileShareService());
+  sl.registerLazySingleton(() => BackupRepository(sl()));
 
   // Features - Product
   // Bloc
@@ -74,6 +82,12 @@ Future<void> init() async {
   sl.registerLazySingleton<ProductRepository>(
     () => ProductRepositoryImpl(sl()),
   );
+
+  // Restock
+  sl.registerLazySingleton<RestockRepository>(
+      () => RestockRepositoryImpl(sl()));
+  sl.registerLazySingleton(() => RestockProductUseCase(sl()));
+  sl.registerFactory(() => RestockHistoryCubit(sl()));
 
   // Features - Shop
   // Use cases

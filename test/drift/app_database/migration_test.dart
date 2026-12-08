@@ -8,6 +8,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -124,6 +125,47 @@ void main() {
             await newDb.select(newDb.shopProfiles).get());
         expect(expectedNewAppSettingsData,
             await newDb.select(newDb.appSettings).get());
+      },
+    );
+  });
+
+  // v2 -> v3 adds a column to cash_entries: existing entries must keep their
+  // values and get no restock.
+  test('migration from v2 to v3 keeps cash entries', () async {
+    const at = '2026-12-07T09:00:00.000';
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+            oldDb.cashEntries,
+            const v2.CashEntriesData(
+                id: 'c1',
+                date: at,
+                account: 'cash',
+                direction: 'inflow',
+                category: 'capital',
+                amount: 500000,
+                note: 'Modal awal',
+                createdAt: at));
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.cashEntries).get(), [
+          const v3.CashEntriesData(
+              id: 'c1',
+              date: at,
+              account: 'cash',
+              direction: 'inflow',
+              category: 'capital',
+              amount: 500000,
+              note: 'Modal awal',
+              createdAt: at,
+              restockId: null),
+        ]);
+        expect(await newDb.select(newDb.restocks).get(), isEmpty);
       },
     );
   });

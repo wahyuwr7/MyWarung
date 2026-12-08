@@ -19,6 +19,7 @@ part 'app_database.g.dart';
   Customers,
   Sales,
   SaleItems,
+  Restocks,
   CashEntries,
 ])
 class AppDatabase extends _$AppDatabase {
@@ -28,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   static const databaseName = 'my_warung';
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -55,6 +56,12 @@ class AppDatabase extends _$AppDatabase {
             await m.createIndex(schema.saleItemsSale);
             await m.createIndex(schema.cashEntriesDate);
             await m.createIndex(schema.cashEntriesCustomer);
+          },
+          // v3: restocking.
+          from2To3: (m, schema) async {
+            await m.createTable(schema.restocks);
+            await m.createIndex(schema.restocksCreatedAt);
+            await m.addColumn(schema.cashEntries, schema.cashEntries.restockId);
           },
         ),
         beforeOpen: (details) async {

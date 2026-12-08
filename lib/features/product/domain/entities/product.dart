@@ -11,7 +11,8 @@ class Product extends Equatable {
   /// Purchase cost per unit in whole rupiah (harga modal).
   final int costPrice;
 
-  /// Units on hand. Can go negative if more is sold than was recorded.
+  /// Units on hand. Never below zero: the cart and checkout refuse to sell
+  /// more than this.
   final int stock;
 
   const Product({

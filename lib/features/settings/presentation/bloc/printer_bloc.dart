@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/repositories/printer_repository.dart';
+import '../../domain/entities/printer_filter.dart';
 import 'printer_event.dart';
 import 'printer_state.dart';
 
@@ -26,22 +27,33 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     ));
   }
 
+  /// Connects to the saved printer, or else the first paired device that
+  /// looks like a printer. Never tries headphones and other devices.
   Future<void> _onRefresh(
       RefreshPrinterEvent event, Emitter<PrinterState> emit) async {
     emit(state.copyWith(status: PrinterStatus.scanning, clearError: true));
     try {
       final devices = await repository.scanDevices();
-      if (devices.isEmpty) {
+      final savedMac = await repository.getSavedPrinterMac();
+      final candidates = [
+        ...devices.where((d) => d.macAdress == savedMac),
+        ...devices.where(
+            (d) => d.macAdress != savedMac && isLikelyPrinter(d.name)),
+      ];
+      if (candidates.isEmpty) {
         emit(state.copyWith(
           status: PrinterStatus.scanFailure,
-          errorMessage: 'No paired devices found.',
-          devices: [],
+          errorMessage: devices.isEmpty
+              ? 'Belum ada perangkat Bluetooth yang dipasangkan.'
+              : 'Tidak ada printer di daftar Bluetooth. Pasangkan printer '
+                  'dulu, atau pilih manual lewat "Pilih Printer".',
+          devices: devices,
         ));
         return;
       }
 
-      bool connected = false;
-      for (var device in devices) {
+      for (final device in candidates) {
+        emit(state.copyWith(status: PrinterStatus.connecting, devices: devices));
         final success = await repository.connect(device.macAdress);
         if (success) {
           await repository.savePrinterData(device.macAdress, device.name);
@@ -52,25 +64,26 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
             devices: devices,
             clearError: true,
           ));
-          connected = true;
-          break;
+          return;
         }
       }
-
-      if (!connected) {
-        emit(state.copyWith(
-          status: PrinterStatus.scanFailure,
-          errorMessage: 'Could not connect to any paired device.',
-          devices: devices,
-        ));
-      }
+      emit(state.copyWith(
+        status: PrinterStatus.scanFailure,
+        errorMessage: 'Gagal terhubung ke printer. Pastikan printer menyala '
+            'dan dekat dengan HP.',
+        devices: devices,
+      ));
     } catch (e) {
       emit(state.copyWith(
         status: PrinterStatus.scanFailure,
-        errorMessage: e.toString(),
+        errorMessage: _describe(e),
       ));
     }
   }
+
+  String _describe(Object e) => e.toString().contains('permission')
+      ? 'Izin Bluetooth ditolak. Izinkan di pengaturan aplikasi.'
+      : e.toString();
 
   Future<void> _onScan(
       ScanPrintersEvent event, Emitter<PrinterState> emit) async {
@@ -84,7 +97,7 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     } catch (e) {
       emit(state.copyWith(
         status: PrinterStatus.scanFailure,
-        errorMessage: e.toString(),
+        errorMessage: _describe(e),
       ));
     }
   }
@@ -103,7 +116,7 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     } else {
       emit(state.copyWith(
         status: PrinterStatus.connectionFailure,
-        errorMessage: 'Failed to connect to printer',
+        errorMessage: 'Gagal terhubung ke ${event.name}',
       ));
     }
   }

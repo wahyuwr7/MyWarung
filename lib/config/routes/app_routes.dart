@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/service_locator.dart';
+import '../../features/backup/presentation/pages/backup_page.dart';
 import '../../features/billing/presentation/pages/checkout_page.dart';
 import '../../features/billing/presentation/pages/home_page.dart';
 import '../../features/billing/presentation/pages/scanner_page.dart';
@@ -17,6 +18,8 @@ import '../../features/product/domain/entities/product.dart';
 import '../../features/product/presentation/pages/add_product_page.dart';
 import '../../features/product/presentation/pages/edit_product_page.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
+import '../../features/product/presentation/cubit/restock_cubits.dart';
+import '../../features/product/presentation/pages/restock_history_page.dart';
 import '../../features/sales/presentation/cubit/checkout_cubit.dart';
 import '../../features/sales/presentation/cubit/sales_cubits.dart';
 import '../../features/sales/presentation/pages/sale_detail_page.dart';
@@ -55,6 +58,12 @@ final router = GoRouter(
     GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsPage(),
+      routes: [
+        GoRoute(
+          path: 'backup',
+          builder: (context, state) => const BackupPage(),
+        ),
+      ],
     ),
     GoRoute(
       path: '/products',
@@ -63,6 +72,12 @@ final router = GoRouter(
         GoRoute(
           path: 'add',
           builder: (context, state) => const AddProductPage(),
+        ),
+        GoRoute(
+          path: 'restocks',
+          builder: (context, state) => _withCubit(
+              () => sl<RestockHistoryCubit>()..load(),
+              const RestockHistoryPage()),
         ),
         GoRoute(
           path: 'edit/:id',

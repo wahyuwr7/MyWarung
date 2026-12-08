@@ -45,6 +45,9 @@ dependencies:
   # Scanner & Printer
   print_bluetooth_thermal: ^1.1.2
   mobile_scanner: ^5.1.0
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
+  file_picker: ^13.5.0
 
 dev_dependencies:
   flutter_test:

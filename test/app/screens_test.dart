@@ -192,6 +192,7 @@ void main() {
 
     expect(find.text('Transaksi Berhasil'), findsOneWidget);
     expect(find.text('Cetak Struk'), findsOneWidget);
+    expect(find.text('Struk Digital (Bagikan)'), findsOneWidget);
     expect(context.read<BillingBloc>().state.cartItems, isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -270,6 +271,116 @@ void main() {
     expect(find.text('Rp0'), findsOneWidget); // sisa kasbon
     expect(find.text('Terima Pembayaran'), findsNothing);
     expect(find.textContaining('Bayar (Kas Tunai)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  Future<BuildContext> openCheckout(WidgetTester tester) async {
+    await openScreen(tester, '/settings'); // any screen with the app blocs
+    final context = tester.element(find.byType(Scaffold).first);
+    context.read<BillingBloc>().add(const AddProductToCartEvent(indomie));
+    GoRouter.of(context).push('/checkout');
+    await tester.pumpAndSettle();
+    return context;
+  }
+
+  testWidgets('checkout: QRIS/Bank Transfer fits the payment buttons',
+      (tester) async {
+    await openCheckout(tester);
+
+    await tester.tap(find.text('QRIS/Bank Transfer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('transfer bank sudah masuk'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('checkout: Batal asks first, then empties the cart',
+      (tester) async {
+    final context = await openCheckout(tester);
+    final bloc = context.read<BillingBloc>();
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Batalkan transaksi?'), findsOneWidget);
+
+    // "Kembali" keeps everything.
+    await tester.tap(find.text('Kembali'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.cartItems, hasLength(1));
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, Batalkan'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.cartItems, isEmpty);
+    // Back on the cashier screen.
+    expect(find.text('Pembayaran'), findsNothing);
+    expect(find.text('Belum ada produk'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cart refuses more than the stock', (tester) async {
+    await openScreen(tester, '/settings');
+    final context = tester.element(find.byType(Scaffold).first);
+    final bloc = context.read<BillingBloc>();
+    for (var i = 0; i < 25; i++) {
+      bloc.add(const AddProductToCartEvent(indomie));
+    }
+    await tester.pumpAndSettle();
+    expect(bloc.state.cartItems.single.quantity, indomie.stock);
+  });
+
+  testWidgets('Restok adds stock and shows in Riwayat Restok',
+      (tester) async {
+    await openScreen(tester, '/products');
+    // 20 in stock, 3 sold as kasbon in setUp.
+    expect(find.text('Stok 17'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Restok'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restok Barang'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Jumlah masuk'), '10');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Harga modal per pcs'), '3300');
+    await tester.pumpAndSettle();
+    expect(find.text('17 → 27 pcs'), findsOneWidget);
+    expect(find.text('Rp33.000'), findsOneWidget);
+    await tester.tap(find.text('Simpan Restok'));
+    await settle(tester);
+
+    expect(find.text('Stok 27'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Riwayat Restok'));
+    await settle(tester);
+    expect(find.text('Riwayat Restok'), findsOneWidget);
+    expect(find.text('Indomie Goreng'), findsOneWidget);
+    expect(find.textContaining('Stok 17 → 27'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Struk Digital opens from the sale detail', (tester) async {
+    await openScreen(tester, '/finance/sales/$saleId');
+
+    await tester.scrollUntilVisible(
+        find.text('Struk Digital (Bagikan)'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Struk Digital (Bagikan)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Struk Digital'), findsOneWidget);
+    expect(find.text('Bagikan Gambar'), findsOneWidget);
+    expect(find.text('Kasbon (belum lunas)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cadangkan & Pulihkan page', (tester) async {
+    await openScreen(tester, '/settings/backup');
+
+    expect(find.text('Simpan ke Google Drive'), findsOneWidget);
+    expect(find.text('Simpan ke HP'), findsOneWidget);
+    expect(find.text('Pilih File Cadangan'), findsOneWidget);
+    expect(find.text('Belum pernah dicadangkan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

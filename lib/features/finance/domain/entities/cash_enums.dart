@@ -5,8 +5,8 @@ enum CashAccount {
   /// Physical cash in the drawer.
   cash('Kas Tunai'),
 
-  /// Money received by QRIS, sitting in the bank/e-wallet.
-  qris('Saldo QRIS');
+  /// Money received by QRIS or bank transfer, sitting in the bank/e-wallet.
+  qris('Saldo QRIS/Bank Transfer');
 
   const CashAccount(this.label);
   final String label;

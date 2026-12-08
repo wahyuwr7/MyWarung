@@ -8,6 +8,7 @@ import '../../../shop/presentation/bloc/shop_bloc.dart';
 import '../bloc/printer_bloc.dart';
 import '../bloc/printer_event.dart';
 import '../bloc/printer_state.dart';
+import '../widgets/printer_picker_sheet.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -135,6 +136,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: 'Edit info bisnis & alamat',
                   onTap: () => context.push('/shop'),
                 ),
+                _buildDivider(),
+                _buildListItem(
+                  icon: Icons.backup_outlined,
+                  title: 'Cadangkan & Pulihkan',
+                  subtitle: 'Simpan data ke HP atau Google Drive',
+                  onTap: () => context.push('/settings/backup'),
+                ),
               ],
             ),
 
@@ -160,6 +168,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     _buildListItem(
                       icon: Icons.print,
                       title: 'Perangkat Print',
+                      onTap: () => showPrinterPicker(context),
                       subtitleWidget: Row(
                         children: [
                           Flexible(
@@ -229,7 +238,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               child: Text(
-                "Untuk menghubungkan perangkat baru, tap pada tombol pengaturan untuk menghubungkan dari koneksi Bluetooth perangkat, lalu kembali dan Refresh.",
+                "Tap Perangkat Print untuk memilih printer. Hanya perangkat yang terlihat seperti printer (mis. RPP02N) yang ditampilkan. Printer baru? Pasangkan dulu lewat tombol pengaturan Bluetooth, lalu kembali dan muat ulang.",
                 style: TextStyle(
                     fontSize: 11,
                     fontStyle: FontStyle.italic,

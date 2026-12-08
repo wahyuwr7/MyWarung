@@ -20,7 +20,7 @@ class Products extends Table {
   /// Purchase cost per unit (harga modal), used for HPP and profit.
   IntColumn get costPrice => integer().withDefault(const Constant(0))();
 
-  /// Can go negative if more is sold than was recorded.
+  /// Units on hand. The app never lets it go below zero.
   IntColumn get stock => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -116,6 +116,40 @@ class SaleItems extends Table {
 }
 
 /// The cash book (buku kas): every movement of money in or out.
+/// Goods bought to resell: adds stock and updates the average cost.
+@DataClassName('RestockRow')
+@TableIndex(name: 'restocks_created_at', columns: {#createdAt})
+class Restocks extends Table {
+  TextColumn get id => text()();
+
+  /// Null once the product is deleted; [productName] keeps the history.
+  TextColumn get productId => text()
+      .nullable()
+      .references(Products, #id, onDelete: KeyAction.setNull)();
+  TextColumn get productName => text()();
+
+  // ignore: recursive_getters
+  IntColumn get quantity => integer().check(quantity.isBiggerThanValue(0))();
+
+  /// Purchase price per unit for this delivery.
+  IntColumn get unitCost => integer()();
+  IntColumn get totalCost => integer()();
+
+  /// Product stock and average cost just before and after this restock.
+  IntColumn get stockBefore => integer()();
+  IntColumn get costBefore => integer()();
+  IntColumn get costAfter => integer()();
+
+  /// Where the money came from; null if it isn't in the cash book (e.g. paid
+  /// from the owner's pocket or not paid yet).
+  TextColumn get account => textEnum<CashAccount>().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('CashEntryRow')
 @TableIndex(name: 'cash_entries_date', columns: {#date})
 @TableIndex(name: 'cash_entries_customer', columns: {#customerId})
@@ -140,6 +174,11 @@ class CashEntries extends Table {
   /// Set for kasbon payments.
   TextColumn get customerId => text().nullable().references(Customers, #id)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Set for the payment of a restock.
+  TextColumn get restockId => text()
+      .nullable()
+      .references(Restocks, #id, onDelete: KeyAction.cascade)();
 
   @override
   Set<Column> get primaryKey => {id};

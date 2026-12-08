@@ -6,6 +6,7 @@ import '../../domain/entities/product.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/utils/app_validators.dart';
+import '../widgets/restock_sheet.dart';
 
 class ProductListPage extends StatefulWidget {
   const ProductListPage({super.key});
@@ -64,6 +65,13 @@ class _ProductListPageState extends State<ProductListPage> {
         title: const Text('Manajemen Produk',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: 'Riwayat Restok',
+            icon: const Icon(Icons.history, color: AppTheme.primaryColor),
+            onPressed: () => context.push('/products/restocks'),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -192,7 +200,8 @@ class _ProductListPageState extends State<ProductListPage> {
                                       fontSize: 16),
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
+                                Wrap(
+                                  spacing: 12,
                                   children: [
                                     Text(
                                       formatRupiah(product.price),
@@ -202,7 +211,6 @@ class _ProductListPageState extends State<ProductListPage> {
                                         color: Colors.grey[600],
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
                                     Text(
                                       'Stok ${product.stock}',
                                       style: TextStyle(
@@ -228,6 +236,21 @@ class _ProductListPageState extends State<ProductListPage> {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: IconButton(
+                                  tooltip: 'Restok',
+                                  icon: Icon(Icons.add_box_outlined,
+                                      color: Colors.green[700], size: 20),
+                                  constraints: const BoxConstraints(),
+                                  padding: const EdgeInsets.all(8),
+                                  onPressed: () => _restock(context, product),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               Container(
                                 decoration: BoxDecoration(
                                   color: AppTheme.primaryColor
@@ -280,6 +303,19 @@ class _ProductListPageState extends State<ProductListPage> {
         child: const Icon(Icons.add, size: 32),
       ),
     );
+  }
+
+  Future<void> _restock(BuildContext context, Product product) async {
+    final bloc = context.read<ProductBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final restock = await showRestockSheet(context, product);
+    if (restock == null) return;
+    bloc.add(LoadProducts());
+    messenger.showSnackBar(SnackBar(
+      backgroundColor: Colors.green,
+      content: Text('${restock.productName} +${restock.quantity} pcs, '
+          'stok sekarang ${restock.stockAfter}'),
+    ));
   }
 
   void _confirmDelete(BuildContext context, Product product) {

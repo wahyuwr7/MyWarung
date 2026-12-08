@@ -5,8 +5,9 @@ enum PaymentMethod {
   /// Paid in cash; the money goes into the cash drawer.
   cash('Tunai'),
 
-  /// Paid by QRIS; the money goes to the QRIS/bank balance.
-  qris('QRIS'),
+  /// Paid by QRIS or bank transfer; the money goes to the QRIS/bank balance.
+  /// Named `qris` for history: stored values must not change.
+  qris('QRIS/Bank Transfer'),
 
   /// Not paid yet; the customer owes it (kasbon / hutang pelanggan).
   kasbon('Kasbon');

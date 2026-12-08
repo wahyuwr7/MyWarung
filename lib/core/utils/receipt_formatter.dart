@@ -67,7 +67,7 @@ class ReceiptFormatter {
             _row('Tunai', formatThousands(sale.amountPaid)),
             _row('Kembali', formatThousands(sale.change)),
           ],
-        PaymentMethod.qris => [_row('Bayar', 'QRIS')],
+        PaymentMethod.qris => [_row('Bayar', PaymentMethod.qris.label)],
         PaymentMethod.kasbon => [_row('Bayar', 'KASBON (BELUM LUNAS)')],
       };
 

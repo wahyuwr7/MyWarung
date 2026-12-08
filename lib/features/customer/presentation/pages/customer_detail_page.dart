@@ -267,7 +267,9 @@ class _PaymentDialogState extends State<_PaymentDialog> {
             SegmentedButton<CashAccount>(
               segments: const [
                 ButtonSegment(value: CashAccount.cash, label: Text('Tunai')),
-                ButtonSegment(value: CashAccount.qris, label: Text('QRIS')),
+                ButtonSegment(
+                    value: CashAccount.qris,
+                    label: Text('QRIS/Bank Transfer')),
               ],
               selected: {_account},
               onSelectionChanged: (s) => setState(() => _account = s.first),

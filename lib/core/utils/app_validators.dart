@@ -28,10 +28,26 @@ class AppValidators {
     return null;
   }
 
-  /// Required whole number, can be negative (e.g. stock).
+  /// Required whole number, can be negative.
   static String? wholeNumber(String? value) {
     if (value == null || value.trim().isEmpty) return 'Masukkan jumlah';
     if (int.tryParse(value.trim()) == null) return 'Masukkan angka bulat';
+    return null;
+  }
+
+  /// Required whole number, zero or more (e.g. stock).
+  static String? stock(String? value) {
+    final error = wholeNumber(value);
+    if (error != null) return error;
+    if (int.parse(value!.trim()) < 0) return 'Stok tidak boleh minus';
+    return null;
+  }
+
+  /// Required whole number above zero (e.g. restock quantity).
+  static String? positiveWholeNumber(String? value) {
+    final error = wholeNumber(value);
+    if (error != null) return error;
+    if (int.parse(value!.trim()) <= 0) return 'Masukkan jumlah lebih dari 0';
     return null;
   }
 }

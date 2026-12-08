@@ -68,7 +68,10 @@ class AmountRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
+          const SizedBox(width: 8),
+          // Long values wrap instead of overflowing on narrow phones.
+          Flexible(
+              child: Text(value, style: style, textAlign: TextAlign.end)),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_warung/core/database/app_database.dart';
@@ -38,7 +39,11 @@ void main() {
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     await db.into(db.products).insert(ProductsCompanion.insert(
-        id: 'p1', name: 'Indomie', barcode: '1', price: 3500));
+        id: 'p1',
+        name: 'Indomie',
+        barcode: '1',
+        price: 3500,
+        stock: const Value(10)));
     printer = FakePrinter();
     cubit = CheckoutCubit(
       completeSale: CompleteSaleUseCase(SaleRepositoryImpl(db)),

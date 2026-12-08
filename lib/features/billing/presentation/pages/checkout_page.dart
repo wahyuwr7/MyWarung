@@ -12,10 +12,13 @@ import '../../../product/presentation/bloc/product_bloc.dart';
 import '../../../sales/domain/entities/payment_method.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../../sales/presentation/cubit/checkout_cubit.dart';
+import '../../../sales/presentation/pages/invoice_page.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../../shop/presentation/bloc/shop_bloc.dart';
 import '../bloc/billing_bloc.dart';
 
-/// Payment: choose Tunai / QRIS / Kasbon, save the sale, then print.
+/// Payment: choose Tunai / QRIS/Bank Transfer / Kasbon, save the sale, then
+/// print or share. The cashier can also cancel the whole transaction.
 /// Needs a [CheckoutCubit] and a CustomersCubit above it.
 class CheckoutPage extends StatelessWidget {
   const CheckoutPage({super.key});
@@ -56,6 +59,17 @@ class CheckoutPage extends StatelessWidget {
                     size: 28, color: AppTheme.primaryColor),
                 onPressed: () => completed ? context.go('/') : context.pop(),
               ),
+              actions: [
+                if (!completed)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                    onPressed: state.status == CheckoutStatus.saving
+                        ? null
+                        : () => _confirmCancel(context),
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('Batal'),
+                  ),
+              ],
             ),
             body: completed
                 ? _SuccessView(sale: state.sale!)
@@ -64,6 +78,34 @@ class CheckoutPage extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Asks before throwing the cart away, then goes back to the cashier.
+Future<void> _confirmCancel(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Batalkan transaksi?'),
+      content: const Text(
+          'Semua barang di keranjang akan dihapus dan transaksi tidak '
+          'disimpan.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Kembali'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Ya, Batalkan'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true && context.mounted) {
+    context.read<BillingBloc>().add(ClearCartEvent());
+    context.go('/');
   }
 }
 
@@ -87,19 +129,28 @@ class _PaymentForm extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SegmentedButton<PaymentMethod>(
-                  segments: const [
-                    ButtonSegment(
-                        value: PaymentMethod.cash,
-                        icon: Icon(Icons.payments_outlined),
-                        label: Text('Tunai')),
-                    ButtonSegment(
-                        value: PaymentMethod.qris,
-                        icon: Icon(Icons.qr_code_2),
-                        label: Text('QRIS')),
-                    ButtonSegment(
-                        value: PaymentMethod.kasbon,
-                        icon: Icon(Icons.menu_book_outlined),
-                        label: Text('Kasbon')),
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final (method, icon) in const [
+                      (PaymentMethod.cash, Icons.payments_outlined),
+                      (PaymentMethod.qris, Icons.qr_code_2),
+                      (PaymentMethod.kasbon, Icons.menu_book_outlined),
+                    ])
+                      ButtonSegment(
+                        value: method,
+                        label: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(icon),
+                              Text(method.label,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2),
+                            ],
+                          ),
+                        ),
+                      ),
                   ],
                   selected: {checkout.method},
                   onSelectionChanged: (s) =>
@@ -116,8 +167,8 @@ class _PaymentForm extends StatelessWidget {
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                              'Pastikan pembayaran QRIS sudah masuk sebelum '
-                              'menyimpan transaksi.'),
+                              'Pastikan pembayaran QRIS/transfer bank sudah '
+                              'masuk sebelum menyimpan transaksi.'),
                         ),
                       ],
                     ),
@@ -421,6 +472,22 @@ class _SuccessView extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.print),
             label: const Text('Cetak Struk'),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16))),
+            onPressed: () {
+              final shop = context.read<ShopBloc>().state;
+              openInvoice(context,
+                  shop is ShopLoaded ? shop.shop : const Shop(), sale);
+            },
+            icon: const Icon(Icons.share),
+            label: const Text('Struk Digital (Bagikan)'),
           ),
         ),
         PrimaryButton(
