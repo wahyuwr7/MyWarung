@@ -17,7 +17,6 @@ class ShopRepositoryImpl implements ShopRepository {
     addressLine1: '(Alamat)',
     addressLine2: '(Detail Alamat)',
     phoneNumber: '+6281234567890',
-    upiId: 'email@mail.com',
     footerText: 'Terima kasih sudah berbelanja!!!',
   );
 
@@ -33,7 +32,6 @@ class ShopRepositoryImpl implements ShopRepository {
         addressLine1: row.addressLine1,
         addressLine2: row.addressLine2,
         phoneNumber: row.phoneNumber,
-        upiId: row.upiId,
         footerText: row.footerText,
       ));
     } catch (e) {
@@ -51,7 +49,6 @@ class ShopRepositoryImpl implements ShopRepository {
               addressLine1: shop.addressLine1,
               addressLine2: shop.addressLine2,
               phoneNumber: shop.phoneNumber,
-              upiId: shop.upiId,
               footerText: shop.footerText,
             ),
           );

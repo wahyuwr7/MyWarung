@@ -36,22 +36,3 @@ class UpdateQuantityEvent extends BillingEvent {
 }
 
 class ClearCartEvent extends BillingEvent {}
-
-class PrintReceiptEvent extends BillingEvent {
-  final String shopName;
-  final String address1;
-  final String address2;
-  final String phone;
-  final String footer;
-
-  const PrintReceiptEvent({
-    required this.shopName,
-    required this.address1,
-    required this.address2,
-    required this.phone,
-    required this.footer,
-  });
-
-  @override
-  List<Object> get props => [shopName, address1, address2, phone, footer];
-}

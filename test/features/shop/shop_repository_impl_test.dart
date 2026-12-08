@@ -43,7 +43,6 @@ void main() {
             addressLine1: '',
             addressLine2: '',
             phoneNumber: '',
-            upiId: '',
             footerText: '',
           ),
         );

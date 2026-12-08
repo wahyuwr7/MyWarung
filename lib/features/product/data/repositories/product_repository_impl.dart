@@ -36,6 +36,7 @@ class ProductRepositoryImpl implements ProductRepository {
             name: product.name,
             barcode: product.barcode,
             price: product.price,
+            costPrice: Value(product.costPrice),
             stock: Value(product.stock),
           )));
 
@@ -47,6 +48,7 @@ class ProductRepositoryImpl implements ProductRepository {
           name: Value(product.name),
           barcode: Value(product.barcode),
           price: Value(product.price),
+          costPrice: Value(product.costPrice),
           stock: Value(product.stock),
           updatedAt: Value(DateTime.now()),
         )));
@@ -64,6 +66,7 @@ class ProductRepositoryImpl implements ProductRepository {
         name: row.name,
         barcode: row.barcode,
         price: row.price,
+        costPrice: row.costPrice,
         stock: row.stock,
       );
 

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'config/routes/app_routes.dart';
 import 'core/database/legacy_hive_migration.dart';
 import 'core/service_locator.dart' as di;
@@ -12,6 +16,9 @@ import 'features/settings/presentation/bloc/printer_event.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Indonesian month and day names for dates in reports.
+  Intl.defaultLocale = 'id_ID';
+  await initializeDateFormatting('id_ID');
   await di.init();
   // One-time copy of data saved by older (Hive-based) versions.
   await di.sl<LegacyHiveMigration>().run();
@@ -19,7 +26,10 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.routerOverride});
+
+  /// Tests can start the app on a specific screen.
+  final GoRouter? routerOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -29,16 +39,18 @@ class MyApp extends StatelessWidget {
             create: (context) => di.sl<ProductBloc>()..add(LoadProducts())),
         BlocProvider<ShopBloc>(
             create: (context) => di.sl<ShopBloc>()..add(LoadShopEvent())),
-        BlocProvider<BillingBloc>(
-            create: (context) => di.sl<BillingBloc>()),
+        BlocProvider<BillingBloc>(create: (context) => di.sl<BillingBloc>()),
         BlocProvider<PrinterBloc>(
             create: (context) => di.sl<PrinterBloc>()..add(InitPrinterEvent())),
       ],
       child: MaterialApp.router(
         title: 'MyWarung',
         theme: AppTheme.lightTheme,
-        routerConfig: router,
+        routerConfig: routerOverride ?? router,
         debugShowCheckedModeBanner: false,
+        locale: const Locale('id', 'ID'),
+        supportedLocales: const [Locale('id', 'ID'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
       ),
     );
   }

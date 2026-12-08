@@ -97,6 +97,27 @@ class _SettingsPageState extends State<SettingsPage> {
 
             const SizedBox(height: 24),
 
+            _buildSectionHeader('Keuangan'),
+            _buildListGroup(
+              children: [
+                _buildListItem(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: 'Keuangan',
+                  subtitle: 'Buku kas, laba rugi, riwayat transaksi',
+                  onTap: () => context.push('/finance'),
+                ),
+                _buildDivider(),
+                _buildListItem(
+                  icon: Icons.people_outline,
+                  title: 'Kasbon Pelanggan',
+                  subtitle: 'Hutang pelanggan dan pembayarannya',
+                  onTap: () => context.push('/customers'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
             // Management Section
             _buildSectionHeader('Manajemen'),
             _buildListGroup(
@@ -141,12 +162,15 @@ class _SettingsPageState extends State<SettingsPage> {
                       title: 'Perangkat Print',
                       subtitleWidget: Row(
                         children: [
-                          Text(
-                            state.connectedMac != null
-                                ? (state.connectedName ?? 'Printer terhubung')
-                                : 'Tidak ada printer terhubung',
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey[500]),
+                          Flexible(
+                            child: Text(
+                              state.connectedMac != null
+                                  ? (state.connectedName ?? 'Printer terhubung')
+                                  : 'Tidak ada printer terhubung',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 12, color: Colors.grey[500]),
+                            ),
                           ),
                           if (state.connectedMac != null) ...[
                             const SizedBox(width: 8),

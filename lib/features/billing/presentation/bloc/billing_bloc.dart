@@ -3,26 +3,20 @@ import 'package:equatable/equatable.dart';
 import '../../domain/entities/cart_item.dart';
 import 'package:my_warung/features/product/domain/entities/product.dart';
 import 'package:my_warung/features/product/domain/usecases/product_usecases.dart';
-import 'package:my_warung/features/settings/domain/repositories/printer_repository.dart';
 
 part 'billing_event.dart';
 part 'billing_state.dart';
 
 class BillingBloc extends Bloc<BillingEvent, BillingState> {
   final GetProductByBarcodeUseCase getProductByBarcodeUseCase;
-  final PrinterRepository printerRepository;
 
-  BillingBloc({
-    required this.getProductByBarcodeUseCase,
-    required this.printerRepository,
-  })
+  BillingBloc({required this.getProductByBarcodeUseCase})
       : super(const BillingState()) {
     on<ScanBarcodeEvent>(_onScanBarcode);
     on<AddProductToCartEvent>(_onAddProductToCart);
     on<RemoveProductFromCartEvent>(_onRemoveProductFromCart);
     on<UpdateQuantityEvent>(_onUpdateQuantity);
     on<ClearCartEvent>(_onClearCart);
-    on<PrintReceiptEvent>(_onPrintReceipt);
   }
 
   Future<void> _onScanBarcode(
@@ -85,57 +79,5 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
 
   void _onClearCart(ClearCartEvent event, Emitter<BillingState> emit) {
     emit(const BillingState());
-  }
-
-  Future<void> _onPrintReceipt(
-      PrintReceiptEvent event, Emitter<BillingState> emit) async {
-    if (!printerRepository.isConnected) {
-      final savedMac = await printerRepository.getSavedPrinterMac();
-      if (savedMac != null) {
-        final connected = await printerRepository.connect(savedMac);
-        if (!connected) {
-          emit(state.copyWith(
-              error: 'Failed to auto-connect to printer!', clearError: false));
-          emit(state.copyWith(clearError: true));
-          return;
-        }
-      } else {
-        emit(state.copyWith(
-            error: 'Printer not connected & no saved printer found!',
-            clearError: false));
-        emit(state.copyWith(clearError: true));
-        return;
-      }
-    }
-
-    emit(state.copyWith(
-        isPrinting: true, printSuccess: false, clearError: true));
-
-    try {
-      final items = state.cartItems
-          .map((item) => {
-                'name': item.product.name,
-                'qty': item.quantity,
-                'price': item.product.price,
-                'total': item.total,
-              })
-          .toList();
-
-      await printerRepository.printReceipt(
-          shopName: event.shopName,
-          address1: event.address1,
-          address2: event.address2,
-          phone: event.phone,
-          items: items,
-          total: state.totalAmount,
-          footer: event.footer);
-
-      emit(state.copyWith(isPrinting: false, printSuccess: true));
-    } catch (e) {
-      emit(state.copyWith(
-          isPrinting: false, error: 'Print failed: $e', clearError: false));
-      // Reset error instantly avoids sticky error
-      emit(state.copyWith(clearError: true));
-    }
   }
 }

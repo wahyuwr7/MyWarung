@@ -1,298 +1,453 @@
-import 'package:my_warung/core/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/money.dart';
+import '../../../../core/widgets/info_card.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../../customer/presentation/widgets/customer_picker_sheet.dart';
+import '../../../product/presentation/bloc/product_bloc.dart';
+import '../../../sales/domain/entities/payment_method.dart';
+import '../../../sales/domain/entities/sale.dart';
+import '../../../sales/presentation/cubit/checkout_cubit.dart';
 import '../../../shop/presentation/bloc/shop_bloc.dart';
 import '../bloc/billing_bloc.dart';
 
-class CheckoutPage extends StatefulWidget {
+/// Payment: choose Tunai / QRIS / Kasbon, save the sale, then print.
+/// Needs a [CheckoutCubit] and a CustomersCubit above it.
+class CheckoutPage extends StatelessWidget {
   const CheckoutPage({super.key});
 
   @override
-  State<CheckoutPage> createState() => _CheckoutPageState();
+  Widget build(BuildContext context) {
+    return BlocConsumer<CheckoutCubit, CheckoutState>(
+      listenWhen: (prev, curr) =>
+          curr.message != null ||
+          (prev.status != CheckoutStatus.completed &&
+              curr.status == CheckoutStatus.completed),
+      listener: (context, state) {
+        if (state.status == CheckoutStatus.completed && state.message == null) {
+          // Sale is saved: empty the cart and refresh stock numbers.
+          context.read<BillingBloc>().add(ClearCartEvent());
+          context.read<ProductBloc>().add(LoadProducts());
+        }
+        if (state.message != null) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(state.message!),
+            backgroundColor: state.messageIsError ? Colors.red : Colors.green,
+          ));
+        }
+      },
+      builder: (context, state) {
+        final completed = state.status == CheckoutStatus.completed;
+        return PopScope(
+          // After saving, "back" starts a new transaction from the cashier.
+          canPop: !completed,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) context.go('/');
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(completed ? 'Transaksi Berhasil' : 'Pembayaran'),
+              leading: IconButton(
+                icon: Icon(completed ? Icons.close : Icons.chevron_left,
+                    size: 28, color: AppTheme.primaryColor),
+                onPressed: () => completed ? context.go('/') : context.pop(),
+              ),
+            ),
+            body: completed
+                ? _SuccessView(sale: state.sale!)
+                : const _PaymentForm(),
+          ),
+        );
+      },
+    );
+  }
 }
 
-class _CheckoutPageState extends State<CheckoutPage> {
+class _PaymentForm extends StatelessWidget {
+  const _PaymentForm();
+
   @override
   Widget build(BuildContext context) {
-    const borderColor = Color(0xFFE5E5EA);
+    final cart = context.watch<BillingBloc>().state;
+    final checkout = context.watch<CheckoutCubit>().state;
+    final total = cart.totalAmount;
 
-    return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (bool didPop, dynamic result) {
-          if (didPop) return;
-          context.read<BillingBloc>().add(ClearCartEvent());
-          context.go('/');
-        },
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Checkout',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            centerTitle: true,
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.chevron_left,
-                  size: 28, color: Theme.of(context).primaryColor),
-              onPressed: () {
-                context.read<BillingBloc>().add(ClearCartEvent());
-                context.go('/');
-              },
-            ),
-          ),
-          body: BlocConsumer<BillingBloc, BillingState>(
-            listener: (context, state) {
-              if (state.printSuccess) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Printed successfully'),
-                    backgroundColor: Colors.green));
-                // context.read<BillingBloc>().add(ClearCartEvent());
-                // context.go('/');
-              }
-            },
-            builder: (context, billingState) {
-              return BlocBuilder<ShopBloc, ShopState>(
-                  builder: (context, shopState) {
-                String upiId = '';
-                String shopName = 'Shop';
-
-                if (shopState is ShopLoaded) {
-                  upiId = shopState.shop.upiId;
-                  shopName = shopState.shop.name;
-                }
-
-                return Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 16),
-                        child: Column(
-                          children: [
-                            // Table
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: borderColor),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
-                                  )
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Table(
-                                  border: const TableBorder(
-                                    horizontalInside:
-                                        BorderSide(color: borderColor),
-                                    bottom: BorderSide(color: borderColor),
-                                  ),
-                                  children: [
-                                    // Header row
-                                    TableRow(
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFF8FAFC),
-                                        border: Border(
-                                            bottom:
-                                                BorderSide(color: borderColor)),
-                                      ),
-                                      children: [
-                                        _buildHeaderCell(
-                                            'Product Name', TextAlign.left),
-                                        _buildHeaderCell(
-                                            'Price', TextAlign.right),
-                                        _buildHeaderCell(
-                                            'Total', TextAlign.right),
-                                      ],
-                                    ),
-                                    // Items rows
-                                    ...billingState.cartItems.map((item) {
-                                      return TableRow(
-                                        children: [
-                                          _buildDataCell(
-                                            '${item.quantity} x ${item.product.name}',
-                                            TextAlign.left,
-                                          ),
-                                          _buildDataCell(
-                                              '${item.product.price}',
-                                              TextAlign.right,
-                                              isSubtitle: true),
-                                          _buildDataCell(
-                                              '${item.total}',
-                                              TextAlign.right,
-                                              isBold: true),
-                                        ],
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-
-                            const SizedBox(
-                                height: 120), // padding for bottom fixed bar
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // Bottom Bar
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: const BorderRadius.horizontal(
-                            left: Radius.circular(24),
-                            right: Radius.circular(24)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, -4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                            ),
-                            child: Column(
-                              children: [
-                                const SizedBox(
-                                  height: 8,
-                                ),
-                                upiId.isNotEmpty
-                                    ? Column(
-                                        children: [
-                                          const Text(
-                                            'Scan to Pay',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black87,
-                                              letterSpacing: 1.1,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          SizedBox(
-                                            width: 180,
-                                            height: 180,
-                                            child: PrettyQrView.data(
-                                              data:
-                                                  'upi://pay?pa=$upiId&pn=$shopName&am=${billingState.totalAmount.toStringAsFixed(2)}&cu=INR',
-                                            ),
-                                          ),
-                                        ],
-                                      )
-                                    : const SizedBox.shrink(),
-                                const SizedBox(height: 15),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'GRAND TOTAL',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.grey[400],
-                                        letterSpacing: 1.2,
-                                      ),
-                                    ),
-                                    Text(
-                                      NumberFormat.currency(
-                                        locale: 'id_ID',   // Sets the locale to Indonesia (uses dot for thousands)
-                                        symbol: 'Rp',      // Sets the currency symbol
-                                        decimalDigits: 0,  // Removes the decimal points (.00)
-                                      ).format(billingState.totalAmount),
-                                      style: const TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: -0.5,
-                                        color: Color(0xFF0F172A),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          PrimaryButton(
-                            onPressed: () {
-                              if (shopState is ShopLoaded) {
-                                context.read<BillingBloc>().add(
-                                    PrintReceiptEvent(
-                                        shopName: shopState.shop.name,
-                                        address1: shopState.shop.addressLine1,
-                                        address2: shopState.shop.addressLine2,
-                                        phone: shopState.shop.phoneNumber,
-                                        footer: shopState.shop.footerText));
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content:
-                                            Text('Shop details not loaded'),
-                                        backgroundColor: Colors.red));
-                              }
-                            },
-                            label: 'Print Receipt',
-                            icon: Icons.print,
-                            isLoading: billingState.isPrinting,
-                          ),
-                        ],
-                      ),
-                    ),
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            children: [
+              _OrderSummary(cart: cart),
+              const _SectionTitle('Metode Pembayaran'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SegmentedButton<PaymentMethod>(
+                  segments: const [
+                    ButtonSegment(
+                        value: PaymentMethod.cash,
+                        icon: Icon(Icons.payments_outlined),
+                        label: Text('Tunai')),
+                    ButtonSegment(
+                        value: PaymentMethod.qris,
+                        icon: Icon(Icons.qr_code_2),
+                        label: Text('QRIS')),
+                    ButtonSegment(
+                        value: PaymentMethod.kasbon,
+                        icon: Icon(Icons.menu_book_outlined),
+                        label: Text('Kasbon')),
                   ],
-                );
-              });
-            },
+                  selected: {checkout.method},
+                  onSelectionChanged: (s) =>
+                      context.read<CheckoutCubit>().selectMethod(s.first),
+                ),
+              ),
+              const SizedBox(height: 8),
+              switch (checkout.method) {
+                PaymentMethod.cash => _CashInput(total: total),
+                PaymentMethod.qris => const InfoCard(
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline, color: AppTheme.primaryColor),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                              'Pastikan pembayaran QRIS sudah masuk sebelum '
+                              'menyimpan transaksi.'),
+                        ),
+                      ],
+                    ),
+                  ),
+                PaymentMethod.kasbon => _KasbonCustomer(total: total),
+              },
+            ],
           ),
-        ));
-  }
-
-  Widget _buildHeaderCell(String text, TextAlign align) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      child: Text(
-        text.toUpperCase(),
-        textAlign: align,
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1,
-          color: Colors.grey,
         ),
+        PrimaryButton(
+          onPressed: checkout.canSubmit(total) &&
+                  checkout.status == CheckoutStatus.editing
+              ? () => context.read<CheckoutCubit>().submit(cart.cartItems)
+              : null,
+          isLoading: checkout.status == CheckoutStatus.saving,
+          icon: Icons.check_circle,
+          label: 'Simpan Transaksi • ${formatRupiah(total)}',
+        ),
+      ],
+    );
+  }
+}
+
+class _OrderSummary extends StatelessWidget {
+  const _OrderSummary({required this.cart});
+
+  final BillingState cart;
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoCard(
+      child: Column(
+        children: [
+          for (final item in cart.cartItems)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.product.name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(
+                            '${item.quantity} x ${formatRupiah(item.product.price)}',
+                            style: TextStyle(
+                                fontSize: 12, color: Colors.grey[600])),
+                      ],
+                    ),
+                  ),
+                  Text(formatRupiah(item.total),
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          const Divider(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Text('TOTAL (${cart.itemCount} barang)',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey[500],
+                        letterSpacing: 1)),
+              ),
+              Text(formatRupiah(cart.totalAmount),
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ],
       ),
     );
   }
+}
 
-  Widget _buildDataCell(String text, TextAlign align,
-      {bool isBold = false, bool isSubtitle = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      child: Text(
-        NumberFormat.currency(
-          locale: 'id_ID',   // Sets the locale to Indonesia (uses dot for thousands)
-          symbol: 'Rp',      // Sets the currency symbol
-          decimalDigits: 0,  // Removes the decimal points (.00)
-        ).format(text),
-        textAlign: align,
-        style: TextStyle(
-          fontSize: isSubtitle ? 12 : 14,
-          fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-          color: isSubtitle ? Colors.grey[500] : Colors.black87,
-        ),
+class _CashInput extends StatefulWidget {
+  const _CashInput({required this.total});
+
+  final int total;
+
+  @override
+  State<_CashInput> createState() => _CashInputState();
+}
+
+class _CashInputState extends State<_CashInput> {
+  final _controller = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final paid = context.read<CheckoutCubit>().state.amountPaid;
+    if (paid > 0) _controller.text = formatThousands(paid);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _set(int amount) {
+    _controller.text = formatThousands(amount);
+    context.read<CheckoutCubit>().setAmountPaid(amount);
+  }
+
+  /// "Uang pas" plus the next common notes above the total.
+  List<int> get _suggestions {
+    final total = widget.total;
+    final options = <int>{total};
+    for (final note in [5000, 10000, 20000, 50000, 100000]) {
+      final rounded = ((total + note - 1) ~/ note) * note;
+      if (rounded > total) options.add(rounded);
+    }
+    return options.take(4).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paid = context.watch<CheckoutCubit>().state.amountPaid;
+    final diff = paid - widget.total;
+
+    return InfoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Uang Diterima',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              RupiahInputFormatter(),
+            ],
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            decoration: const InputDecoration(prefixText: 'Rp '),
+            onChanged: (v) => context
+                .read<CheckoutCubit>()
+                .setAmountPaid(parseRupiah(v) ?? 0),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, amount) in _suggestions.indexed)
+                ActionChip(
+                  label: Text(i == 0 ? 'Uang pas' : formatRupiah(amount)),
+                  onPressed: () => _set(amount),
+                ),
+            ],
+          ),
+          const Divider(height: 28),
+          Row(
+            children: [
+              Text(diff >= 0 ? 'Kembalian' : 'Kurang',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              const Spacer(),
+              Text(
+                formatRupiah(diff.abs()),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: diff >= 0 ? Colors.green[700] : Colors.red,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _KasbonCustomer extends StatelessWidget {
+  const _KasbonCustomer({required this.total});
+
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final customer = context.watch<CheckoutCubit>().state.customer;
+    return InfoCard(
+      onTap: () async {
+        final picked = await showCustomerPicker(context);
+        if (picked != null && context.mounted) {
+          context.read<CheckoutCubit>().selectCustomer(picked);
+        }
+      },
+      child: customer == null
+          ? const Row(
+              children: [
+                Icon(Icons.person_search, color: AppTheme.primaryColor),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text('Pilih pelanggan',
+                      style: TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.w600)),
+                ),
+                Icon(Icons.chevron_right, color: Colors.grey),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.person, color: AppTheme.primaryColor),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(customer.customer.name,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                    const Text('Ganti',
+                        style: TextStyle(color: AppTheme.primaryColor)),
+                  ],
+                ),
+                const Divider(height: 24),
+                AmountRow(
+                    'Kasbon sebelumnya', formatRupiah(customer.outstanding)),
+                AmountRow('Transaksi ini', formatRupiah(total)),
+                AmountRow(
+                    'Total kasbon', formatRupiah(customer.outstanding + total),
+                    bold: true, color: Colors.orange[800]),
+              ],
+            ),
+    );
+  }
+}
+
+class _SuccessView extends StatelessWidget {
+  const _SuccessView({required this.sale});
+
+  final Sale sale;
+
+  @override
+  Widget build(BuildContext context) {
+    final checkout = context.watch<CheckoutCubit>().state;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            children: [
+              Icon(Icons.check_circle, color: Colors.green[600], size: 72),
+              const SizedBox(height: 12),
+              Text(sale.receiptNo,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey[600])),
+              const SizedBox(height: 4),
+              Text(formatRupiah(sale.total),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 32, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 24),
+              InfoCard(
+                child: Column(
+                  children: [
+                    AmountRow('Metode', sale.paymentMethod.label),
+                    if (sale.paymentMethod == PaymentMethod.cash) ...[
+                      AmountRow('Uang diterima', formatRupiah(sale.amountPaid)),
+                      AmountRow('Kembalian', formatRupiah(sale.change),
+                          bold: true, color: Colors.green[700]),
+                    ],
+                    if (sale.paymentMethod == PaymentMethod.kasbon)
+                      AmountRow('Pelanggan', sale.customerName ?? '-',
+                          bold: true),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16))),
+            onPressed: checkout.isPrinting
+                ? null
+                : () {
+                    final shop = context.read<ShopBloc>().state;
+                    if (shop is ShopLoaded) {
+                      context.read<CheckoutCubit>().printReceipt(shop.shop);
+                    }
+                  },
+            icon: checkout.isPrinting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.print),
+            label: const Text('Cetak Struk'),
+          ),
+        ),
+        PrimaryButton(
+          onPressed: () => context.go('/'),
+          icon: Icons.add_shopping_cart,
+          label: 'Transaksi Baru',
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      child: Text(text.toUpperCase(),
+          style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey[500],
+              letterSpacing: 1)),
     );
   }
 }

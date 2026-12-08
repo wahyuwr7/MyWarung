@@ -1,5 +1,8 @@
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 
+import '../../../sales/domain/entities/sale.dart';
+import '../../../shop/domain/entities/shop.dart';
+
 abstract class PrinterRepository {
   bool get isConnected;
   Future<List<BluetoothInfo>> scanDevices();
@@ -10,13 +13,12 @@ abstract class PrinterRepository {
   Future<void> savePrinterData(String mac, String name);
   Future<void> clearPrinterData();
   Future<void> testPrint(String shopName);
-  Future<void> printReceipt({
-    required String shopName,
-    required String address1,
-    required String address2,
-    required String phone,
-    required List<Map<String, dynamic>> items,
-    required double total,
-    required String footer,
-  });
+
+  /// Connects to the saved printer if not connected yet.
+  /// Returns null on success, otherwise a message for the user.
+  Future<String?> ensureConnected();
+
+  /// Prints the receipt for [sale]. Connects to the saved printer first.
+  /// Returns null on success, otherwise a message for the user.
+  Future<String?> printSale(Shop shop, Sale sale);
 }

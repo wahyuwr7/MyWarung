@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../bloc/product_bloc.dart';
 import '../../domain/entities/product.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/money.dart';
 import '../../../../core/utils/app_validators.dart';
 
 class ProductListPage extends StatefulWidget {
@@ -88,8 +88,7 @@ class _ProductListPageState extends State<ProductListPage> {
                               color: Colors.grey[400],
                             ),
                           ),
-                          validator:
-                              AppValidators.required('Masukkan barcode'),
+                          validator: AppValidators.required('Masukkan barcode'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -155,8 +154,7 @@ class _ProductListPageState extends State<ProductListPage> {
                     .toList();
 
                 if (filteredProducts.isEmpty) {
-                  return const Center(
-                      child: Text('Produk tidak ditemukan.'));
+                  return const Center(child: Text('Produk tidak ditemukan.'));
                 }
 
                 return ListView.separated(
@@ -194,18 +192,36 @@ class _ProductListPageState extends State<ProductListPage> {
                                       fontSize: 16),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  NumberFormat.currency(
-                                    locale: 'id_ID',   // Sets the locale to Indonesia (uses dot for thousands)
-                                    symbol: 'Rp',      // Sets the currency symbol
-                                    decimalDigits: 0,  // Removes the decimal points (.00)
-                                  ).format(product.price),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: Colors.grey[600],
-                                  ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      formatRupiah(product.price),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: Colors.grey[600],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Stok ${product.stock}',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: product.stock > 0
+                                            ? Colors.green[700]
+                                            : Colors.red,
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                                if (product.costPrice > 0)
+                                  Text(
+                                    'Modal ${formatRupiah(product.costPrice)} • '
+                                    'Laba ${formatRupiah(product.margin)}',
+                                    style: TextStyle(
+                                        fontSize: 12, color: Colors.grey[500]),
+                                  ),
                               ],
                             ),
                           ),
@@ -272,7 +288,8 @@ class _ProductListPageState extends State<ProductListPage> {
       builder: (innerContext) {
         return AlertDialog(
           title: const Text('Hapus produk'),
-          content: Text('Apakah Anda yakin untuk menghapus produk ${product.name}?'),
+          content:
+              Text('Apakah Anda yakin untuk menghapus produk ${product.name}?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(innerContext),

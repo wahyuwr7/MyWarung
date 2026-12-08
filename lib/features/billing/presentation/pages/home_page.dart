@@ -142,6 +142,15 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               children: [
                 _buildOverlayButton(
+                  icon: Icons.account_balance_wallet,
+                  onPressed: () async {
+                    _scannerController.stop();
+                    await context.push('/finance');
+                    if (_isCameraOn && mounted) _scannerController.start();
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildOverlayButton(
                   icon: Icons.settings,
                   onPressed: () async {
                     _scannerController.stop();
@@ -362,9 +371,11 @@ class _HomePageState extends State<HomePage> {
                                 letterSpacing: 1.2)),
                         Text(
                           NumberFormat.currency(
-                          locale: 'id_ID',   // Sets the locale to Indonesia (uses dot for thousands)
-                          symbol: 'Rp',      // Sets the currency symbol
-                          decimalDigits: 0,  // Removes the decimal points (.00)
+                            locale:
+                                'id_ID', // Sets the locale to Indonesia (uses dot for thousands)
+                            symbol: 'Rp', // Sets the currency symbol
+                            decimalDigits:
+                                0, // Removes the decimal points (.00)
                           ).format(state.totalAmount),
                           style: TextStyle(
                               fontSize: 20,
@@ -474,9 +485,10 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 4),
                 Text(
                   NumberFormat.currency(
-                    locale: 'id_ID',   // Sets the locale to Indonesia (uses dot for thousands)
-                    symbol: 'Rp',      // Sets the currency symbol
-                    decimalDigits: 0,  // Removes the decimal points (.00)
+                    locale:
+                        'id_ID', // Sets the locale to Indonesia (uses dot for thousands)
+                    symbol: 'Rp', // Sets the currency symbol
+                    decimalDigits: 0, // Removes the decimal points (.00)
                   ).format(item.product.price),
                   style: TextStyle(
                       fontWeight: FontWeight.bold,

@@ -14,6 +14,20 @@ import '../../features/settings/data/repositories/printer_repository_impl.dart';
 import '../../features/settings/domain/repositories/printer_repository.dart';
 import '../../features/settings/presentation/bloc/printer_bloc.dart';
 
+import '../features/customer/data/repositories/customer_repository_impl.dart';
+import '../features/customer/domain/repositories/customer_repository.dart';
+import '../features/customer/domain/usecases/customer_usecases.dart';
+import '../features/customer/presentation/cubit/customer_cubits.dart';
+import '../features/finance/data/repositories/finance_repository_impl.dart';
+import '../features/finance/domain/repositories/finance_repository.dart';
+import '../features/finance/domain/usecases/finance_usecases.dart';
+import '../features/finance/presentation/cubit/finance_cubits.dart';
+import '../features/sales/data/repositories/sale_repository_impl.dart';
+import '../features/sales/domain/repositories/sale_repository.dart';
+import '../features/sales/domain/usecases/sale_usecases.dart';
+import '../features/sales/presentation/cubit/checkout_cubit.dart';
+import '../features/sales/presentation/cubit/sales_cubits.dart';
+
 final sl = GetIt.instance;
 
 Future<void> init() async {
@@ -40,10 +54,7 @@ Future<void> init() async {
   );
 
   sl.registerFactory(
-    () => BillingBloc(
-      getProductByBarcodeUseCase: sl(),
-      printerRepository: sl(),
-    ),
+    () => BillingBloc(getProductByBarcodeUseCase: sl()),
   );
 
   sl.registerFactory(
@@ -78,4 +89,29 @@ Future<void> init() async {
   sl.registerLazySingleton<PrinterRepository>(
     () => PrinterRepositoryImpl(sl()),
   );
+
+  // Features - Sales
+  sl.registerLazySingleton<SaleRepository>(() => SaleRepositoryImpl(sl()));
+  sl.registerLazySingleton(() => CompleteSaleUseCase(sl()));
+  sl.registerFactory(
+      () => CheckoutCubit(completeSale: sl(), printerRepository: sl()));
+  sl.registerFactory(() => SalesHistoryCubit(sl()));
+  sl.registerFactoryParam<SaleDetailCubit, String, void>(
+      (saleId, _) => SaleDetailCubit(sl(), sl(), saleId));
+
+  // Features - Customers / Kasbon
+  sl.registerLazySingleton<CustomerRepository>(
+      () => CustomerRepositoryImpl(sl()));
+  sl.registerLazySingleton(() => RecordKasbonPaymentUseCase(sl()));
+  sl.registerFactory(() => CustomersCubit(sl()));
+  sl.registerFactoryParam<CustomerDetailCubit, String, void>(
+      (customerId, _) => CustomerDetailCubit(sl(), sl(), customerId));
+
+  // Features - Finance (Buku Kas, Laba Rugi)
+  sl.registerLazySingleton<FinanceRepository>(
+      () => FinanceRepositoryImpl(sl()));
+  sl.registerLazySingleton(() => AddCashEntryUseCase(sl()));
+  sl.registerFactory(() => FinanceSummaryCubit(sl()));
+  sl.registerFactory(() => ProfitLossCubit(sl()));
+  sl.registerFactory(() => CashBookCubit(sl(), sl()));
 }

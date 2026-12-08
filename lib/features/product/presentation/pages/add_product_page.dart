@@ -9,6 +9,7 @@ import '../bloc/product_bloc.dart';
 import '../../domain/entities/product.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_validators.dart';
+import '../widgets/product_pricing_fields.dart';
 
 class AddProductPage extends StatefulWidget {
   const AddProductPage({super.key});
@@ -21,7 +22,13 @@ class _AddProductPageState extends State<AddProductPage> {
   final _formKey = GlobalKey<FormState>();
   String _name = '';
   String _barcode = '';
-  double _price = 0.0;
+  final _pricing = ProductPricingControllers();
+
+  @override
+  void dispose() {
+    _pricing.dispose();
+    super.dispose();
+  }
 
   void _scanBarcode() async {
     final result = await context.push<String>('/scanner');
@@ -43,7 +50,7 @@ class _AddProductPageState extends State<AddProductPage> {
       if (existingProduct != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Product with barcode "$_barcode" already exists!'),
+            content: Text('Barcode "$_barcode" sudah dipakai produk lain'),
             backgroundColor: Colors.red,
           ),
         );
@@ -54,7 +61,9 @@ class _AddProductPageState extends State<AddProductPage> {
         id: const Uuid().v4(),
         name: _name,
         barcode: _barcode,
-        price: _price,
+        price: _pricing.priceValue,
+        costPrice: _pricing.costPriceValue,
+        stock: _pricing.stockValue,
       );
 
       context.read<ProductBloc>().add(AddProduct(product));
@@ -73,7 +82,7 @@ class _AddProductPageState extends State<AddProductPage> {
                 size: 28, color: Theme.of(context).primaryColor),
             onPressed: () => context.pop(),
           ),
-          title: const Text('Add Product',
+          title: const Text('Tambah Produk',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
           centerTitle: true,
         ),
@@ -93,10 +102,9 @@ class _AddProductPageState extends State<AddProductPage> {
                           key: ValueKey(_barcode),
                           initialValue: _barcode,
                           decoration: const InputDecoration(
-                            hintText: 'Scan or enter barcode',
+                            hintText: 'Scan atau ketik barcode',
                           ),
-                          validator:
-                              AppValidators.required('Please enter a barcode'),
+                          validator: AppValidators.required('Masukkan barcode'),
                           onSaved: (value) => _barcode = value!,
                         ),
                       ),
@@ -116,34 +124,20 @@ class _AddProductPageState extends State<AddProductPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text('Tap the icon to open camera scanner',
+                  const Text('Ketuk ikon untuk scan dengan kamera',
                       style: TextStyle(fontSize: 12, color: Color(0xFF4C669A))),
                   const SizedBox(height: 24),
-                  const InputLabel(text: 'Product Name'),
+                  const InputLabel(text: 'Nama Produk'),
                   TextFormField(
                     decoration: const InputDecoration(
-                      hintText: 'e.g. Basmati Rice',
+                      hintText: 'mis. Indomie Goreng',
                     ),
                     textCapitalization: TextCapitalization.words,
-                    validator: AppValidators.required('Please enter a name'),
+                    validator: AppValidators.required('Masukkan nama produk'),
                     onSaved: (value) => _name = value!,
                   ),
                   const SizedBox(height: 24),
-                  const InputLabel(text: 'Price'),
-                  TextFormField(
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      hintText: '0.00',
-                      prefixText: 'Rp ',
-                      prefixStyle: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.black),
-                    ),
-                    validator: AppValidators.price,
-                    onSaved: (value) => _price = double.parse(value!),
-                  ),
+                  ProductPricingFields(controllers: _pricing),
                 ],
               ),
             ),
@@ -152,7 +146,7 @@ class _AddProductPageState extends State<AddProductPage> {
         bottomNavigationBar: PrimaryButton(
           onPressed: _submit,
           icon: Icons.add_circle,
-          label: 'Add Product',
+          label: 'Tambah Produk',
         ));
   }
 }

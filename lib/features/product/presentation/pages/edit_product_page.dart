@@ -3,12 +3,12 @@ import 'package:my_warung/core/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../bloc/product_bloc.dart';
 import '../../domain/entities/product.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_validators.dart';
+import '../widgets/product_pricing_fields.dart';
 
 class EditProductPage extends StatefulWidget {
   final Product product;
@@ -21,23 +21,34 @@ class EditProductPage extends StatefulWidget {
 class _EditProductPageState extends State<EditProductPage> {
   final _formKey = GlobalKey<FormState>();
   late String _name;
-  late double _price;
+  late final ProductPricingControllers _pricing;
 
   @override
   void initState() {
     super.initState();
     _name = widget.product.name;
-    _price = widget.product.price;
+    _pricing = ProductPricingControllers(
+      price: widget.product.price,
+      costPrice: widget.product.costPrice,
+      stock: widget.product.stock,
+    );
+  }
+
+  @override
+  void dispose() {
+    _pricing.dispose();
+    super.dispose();
   }
 
   void _submit() {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
 
-      // copyWith keeps fields this form doesn't edit (e.g. stock).
       final updatedProduct = widget.product.copyWith(
         name: _name,
-        price: _price,
+        price: _pricing.priceValue,
+        costPrice: _pricing.costPriceValue,
+        stock: _pricing.stockValue,
       );
 
       context.read<ProductBloc>().add(UpdateProduct(updatedProduct));
@@ -113,34 +124,7 @@ class _EditProductPageState extends State<EditProductPage> {
                   ),
                   const SizedBox(height: 24),
 
-                  const InputLabel(text: 'Harga'),
-
-                  TextFormField(
-                    // 1. Format the initial value (e.g., 10000 becomes "10.000")
-                    // We use decimalPattern to omit the "Rp" since you already have prefixText
-                    initialValue: NumberFormat.decimalPattern('id_ID').format(_price),
-
-                    // 2. Adjust keyboard type since Rupiah generally doesn't use decimals
-                    keyboardType: const TextInputType.numberWithOptions(decimal: false),
-
-                    decoration: const InputDecoration(
-                      prefixText: 'Rp ',
-                      prefixStyle: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.black),
-                    ),
-                    validator: AppValidators.price,
-
-                    // 3. Clean the input before parsing
-                    onSaved: (value) {
-                      if (value != null && value.isNotEmpty) {
-                        // Remove the thousands separator (dot) before parsing to double
-                        String cleanValue = value.replaceAll('.', '');
-                        _price = double.parse(cleanValue);
-                      }
-                    },
-                  ),
+                  ProductPricingFields(controllers: _pricing),
                 ],
               ),
             ),

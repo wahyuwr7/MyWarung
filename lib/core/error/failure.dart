@@ -22,3 +22,8 @@ class NotFoundFailure extends Failure {
 class DuplicateFailure extends Failure {
   const DuplicateFailure(super.message);
 }
+
+/// The input breaks a business rule, e.g. paying less than the total.
+class ValidationFailure extends Failure {
+  const ValidationFailure(super.message);
+}

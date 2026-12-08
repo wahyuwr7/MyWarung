@@ -1,6 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/finance/domain/entities/cash_enums.dart';
+import '../../features/sales/domain/entities/payment_method.dart';
+import 'app_database.steps.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -9,7 +12,15 @@ part 'app_database.g.dart';
 ///
 /// After changing a table: bump [schemaVersion], run
 /// `dart run drift_dev make-migrations`, then add the step to [migration].
-@DriftDatabase(tables: [Products, ShopProfiles, AppSettings])
+@DriftDatabase(tables: [
+  Products,
+  ShopProfiles,
+  AppSettings,
+  Customers,
+  Sales,
+  SaleItems,
+  CashEntries,
+])
 class AppDatabase extends _$AppDatabase {
   /// Pass an [executor] in tests, e.g. `NativeDatabase.memory()`.
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -17,11 +28,35 @@ class AppDatabase extends _$AppDatabase {
   static const databaseName = 'my_warung';
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
+        onUpgrade: stepByStep(
+          // v2: whole-rupiah money, cost price, sales, kasbon and cash book.
+          from1To2: (m, schema) async {
+            await m.alterTable(TableMigration(
+              schema.products,
+              columnTransformer: {
+                schema.products.price: const CustomExpression<int>(
+                    'CAST(ROUND(price) AS INTEGER)'),
+              },
+              newColumns: [schema.products.costPrice],
+            ));
+            // Recreating the table drops the unused upi_id column.
+            await m.alterTable(TableMigration(schema.shopProfiles));
+            await m.createTable(schema.customers);
+            await m.createTable(schema.sales);
+            await m.createTable(schema.saleItems);
+            await m.createTable(schema.cashEntries);
+            await m.createIndex(schema.salesCreatedAt);
+            await m.createIndex(schema.salesCustomer);
+            await m.createIndex(schema.saleItemsSale);
+            await m.createIndex(schema.cashEntriesDate);
+            await m.createIndex(schema.cashEntriesCustomer);
+          },
+        ),
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },

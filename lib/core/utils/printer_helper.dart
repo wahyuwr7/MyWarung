@@ -1,6 +1,7 @@
-import 'package:intl/intl.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:permission_handler/permission_handler.dart';
+
+import 'receipt_formatter.dart';
 
 class EscPos {
   static const List<int> init = [0x1B, 0x40];
@@ -74,128 +75,56 @@ class PrinterHelper {
   Future<void> printText(String text) async {
     if (!_isConnected) return;
 
-    // Simple text printing
-    // We can use bytes for advanced formatting
-    // But plugin supports basic text or bytes
-
-    // Checking battery or connection status
     final bool connectionStatus = await PrintBluetoothThermal.connectionStatus;
     if (connectionStatus) {
-      // Plugin allows sending bytes. We need ESC/POS commands for text.
-      // However, the plugin might have helper.
-      // Looking at doc, `writeBytes` or `writeString`?
-      // The plugin `print_bluetooth_thermal` mainly exposes `writeBytes`.
-      // We need a generator. `esc_pos_utils` is common but not requested.
-      // But wait, `print_bluetooth_thermal` example often uses `capability_profile` and `generator`.
-      // I don't have `esc_pos_utils` or similar in my pubspec.
-      // The user requested `print_bluetooth_thermal`.
-      // Let's assume we can send raw string bytes or use a simple helper.
-      // Actually without `esc_pos_utils`, formatting is hard.
-      // I will try to use `esc_pos_utils_plus` or similar if I can add it, but user gave specific packages.
-      // Wait, user allowed "use required plugins".
-      // "suggest barcode scanner ... and use required plugins".
-      // So I can add `esc_pos_utils_plus`.
-
-      // For now, I'll assume simple text printing by converting string to bytes.
-      // ASCII bytes.
+      // Plain ASCII; most thermal printers accept it without setup.
       List<int> bytes = text.codeUnits;
       await PrintBluetoothThermal.writeBytes(bytes);
     }
   }
 
-  Future<void> printReceipt({
-    required String shopName,
-    required String address1,
-    required String address2,
-    required String phone,
-    required List<Map<String, dynamic>> items, // Name, Qty, Price, Total
-    required double total,
-    required String footer,
-  }) async {
+  /// Prints a formatted receipt. Does nothing if not connected.
+  Future<void> printReceipt(ReceiptText receipt) async {
     if (!_isConnected) return;
 
-    // Construct ESC/POS bytes manually or using helper
     List<int> bytes = [];
-
-    // Init
     bytes += EscPos.init;
 
-    // Shop Name (Center, Bold, Large)
+    // Shop name (center, bold, large)
     bytes += EscPos.alignCenter;
     bytes += EscPos.boldOn;
     bytes += EscPos.textLarge;
-    bytes += _textToBytes(shopName);
+    bytes += _textToBytes(receipt.title);
     bytes += EscPos.lineFeed;
-
-    // Address & Phone (Normal, Center)
     bytes += EscPos.textNormal;
     bytes += EscPos.boldOff;
-    if (address1.isNotEmpty) {
-      bytes += _textToBytes(address1);
-      bytes += EscPos.lineFeed;
-    }
-    if (address2.isNotEmpty) {
-      bytes += _textToBytes(address2);
-      bytes += EscPos.lineFeed;
-    }
-    bytes += _textToBytes(phone);
-    bytes += EscPos.lineFeed;
 
-    // Date and Time
-    String formattedDate =
-        DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now());
-    bytes += _textToBytes(formattedDate);
-    bytes += EscPos.lineFeed;
-
-    bytes += _textToBytes('--------------------------------');
-    bytes += EscPos.lineFeed;
-
-    // Header (Align Left)
-    bytes += EscPos.alignLeft;
-    bytes += _textToBytes('Item            Price   Total');
-    bytes += EscPos.lineFeed;
-    bytes += _textToBytes('--------------------------------');
-    bytes += EscPos.lineFeed;
-
-    // Items
-    for (var item in items) {
-      String name = item['name'].toString();
-      String qty = item['qty'].toString();
-      String price = item['price'].toString();
-      String totalItem = item['total'].toString();
-
-      String prefix = '${qty}x $name';
-      if (prefix.length > 16) prefix = prefix.substring(0, 16);
-
-      String line = prefix.padRight(16) + price.padRight(8) + totalItem;
+    for (final line in receipt.header) {
       bytes += _textToBytes(line);
       bytes += EscPos.lineFeed;
     }
 
-    bytes += _textToBytes('--------------------------------');
-    bytes += EscPos.lineFeed;
+    bytes += EscPos.alignLeft;
+    for (final line in receipt.body) {
+      bytes += _textToBytes(line);
+      bytes += EscPos.lineFeed;
+    }
 
-    // Total (Align Right)
-    bytes += EscPos.alignRight;
-    bytes += EscPos.boldOn;
-    bytes += _textToBytes('TOTAL: $total');
-    bytes += EscPos.lineFeed;
-    bytes += EscPos.boldOff;
-    bytes += EscPos.lineFeed;
-
-    // Footer (Center)
     bytes += EscPos.alignCenter;
-    bytes += _textToBytes(footer);
+    if (receipt.footer.isNotEmpty) {
+      bytes += _textToBytes(receipt.footer);
+      bytes += EscPos.lineFeed;
+    }
+    // Feed so the paper can be torn off below the text.
     bytes += EscPos.lineFeed;
-    bytes += EscPos.lineFeed; // One line space after footer
     bytes += EscPos.lineFeed;
-    bytes += EscPos.lineFeed; // Additional Feed
+    bytes += EscPos.lineFeed;
 
     await PrintBluetoothThermal.writeBytes(bytes);
   }
 
-  List<int> _textToBytes(String text) {
-    // Should verify encoding, but Latin-1 usually works for basic printers
-    return List.from(text.codeUnits);
-  }
+  /// Thermal printers expect single-byte text; characters outside
+  /// Latin-1 (e.g. emoji) are replaced with '?'.
+  List<int> _textToBytes(String text) =>
+      text.codeUnits.map((c) => c > 0xFF ? 0x3F : c).toList();
 }

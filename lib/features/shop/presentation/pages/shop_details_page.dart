@@ -21,7 +21,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
   late TextEditingController _address1Controller;
   late TextEditingController _address2Controller;
   late TextEditingController _phoneController;
-  late TextEditingController _upiController;
   late TextEditingController _footerController;
 
   @override
@@ -31,7 +30,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     _address1Controller = TextEditingController();
     _address2Controller = TextEditingController();
     _phoneController = TextEditingController();
-    _upiController = TextEditingController();
     _footerController = TextEditingController();
 
     // Load shop data
@@ -44,7 +42,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       _address1Controller.text = shop.addressLine1;
       _address2Controller.text = shop.addressLine2;
       _phoneController.text = shop.phoneNumber;
-      _upiController.text = shop.upiId;
       _footerController.text = shop.footerText;
     }
   }
@@ -55,7 +52,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     _address1Controller.dispose();
     _address2Controller.dispose();
     _phoneController.dispose();
-    _upiController.dispose();
     _footerController.dispose();
     super.dispose();
   }
@@ -67,7 +63,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
         addressLine1: _address1Controller.text,
         addressLine2: _address2Controller.text,
         phoneNumber: _phoneController.text,
-        upiId: _upiController.text,
         footerText: _footerController.text,
       );
 
@@ -150,12 +145,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                       hint: '+62 81234567890',
                       keyboardType: TextInputType.phone,
                       validator: AppValidators.required('Wajib'),
-                    ),
-                    const SizedBox(height: 15),
-                    const InputLabel(text: 'Email'),
-                    _buildTextField(
-                      controller: _upiController,
-                      hint: 'email@mail.com',
                     ),
                     const SizedBox(height: 15),
                     Row(

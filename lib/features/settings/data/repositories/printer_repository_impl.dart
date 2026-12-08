@@ -1,6 +1,9 @@
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/printer_helper.dart';
+import '../../../../core/utils/receipt_formatter.dart';
+import '../../../sales/domain/entities/sale.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../domain/repositories/printer_repository.dart';
 
 class PrinterRepositoryImpl implements PrinterRepository {
@@ -12,6 +15,7 @@ class PrinterRepositoryImpl implements PrinterRepository {
 
   final AppDatabase _db;
   final PrinterHelper _printerHelper;
+  final _formatter = ReceiptFormatter();
 
   @override
   bool get isConnected => _printerHelper.isConnected;
@@ -57,22 +61,25 @@ class PrinterRepositoryImpl implements PrinterRepository {
       .printText("Test Print\n\n$shopName\n\n----------------\n\n");
 
   @override
-  Future<void> printReceipt({
-    required String shopName,
-    required String address1,
-    required String address2,
-    required String phone,
-    required List<Map<String, dynamic>> items,
-    required double total,
-    required String footer,
-  }) =>
-      _printerHelper.printReceipt(
-        shopName: shopName,
-        address1: address1,
-        address2: address2,
-        phone: phone,
-        items: items,
-        total: total,
-        footer: footer,
-      );
+  Future<String?> ensureConnected() async {
+    if (isConnected) return null;
+    final savedMac = await getSavedPrinterMac();
+    if (savedMac == null) {
+      return 'Printer belum diatur. Hubungkan printer di Pengaturan.';
+    }
+    final connected = await connect(savedMac);
+    return connected ? null : 'Gagal terhubung ke printer';
+  }
+
+  @override
+  Future<String?> printSale(Shop shop, Sale sale) async {
+    final error = await ensureConnected();
+    if (error != null) return error;
+    try {
+      await _printerHelper.printReceipt(_formatter.format(shop, sale));
+      return null;
+    } catch (e) {
+      return 'Gagal mencetak: $e';
+    }
+  }
 }
