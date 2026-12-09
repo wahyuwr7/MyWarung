@@ -3,6 +3,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vibration/vibration.dart';
 
+import '../../../../core/widgets/scanner_error_view.dart';
+
 class ScannerPage extends StatefulWidget {
   const ScannerPage({super.key});
 
@@ -60,7 +62,17 @@ class _ScannerPageState extends State<ScannerPage> {
           MobileScanner(
             controller: controller,
             onDetect: _onDetect,
-            // Removed overlay property
+            errorBuilder: (context, error) => ScannerErrorView(
+              error: error,
+              onRetry: () async {
+                await controller.stop();
+                try {
+                  await controller.start();
+                } on MobileScannerException {
+                  // Already starting.
+                }
+              },
+            ),
           ),
           // Simple border overlay manually
           Container(

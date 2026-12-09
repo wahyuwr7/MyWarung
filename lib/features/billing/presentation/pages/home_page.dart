@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../billing/presentation/bloc/billing_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/scanner_error_view.dart';
 import '../../domain/entities/cart_item.dart';
 
 class HomePage extends StatefulWidget {
@@ -28,6 +29,22 @@ class _HomePageState extends State<HomePage> {
 
   // Cooldown mapping to prevent rapid firing of the same barcode
   final Map<String, DateTime> _lastScanTimes = {};
+
+  /// Starts the camera. Errors land in the controller's state and are
+  /// shown by [ScannerErrorView], so nothing needs catching here, except a
+  /// start that is already in progress.
+  Future<void> _startCamera() async {
+    try {
+      await _scannerController.start();
+    } on MobileScannerException {
+      // Already starting: that start will finish on its own.
+    }
+  }
+
+  Future<void> _restartCamera() async {
+    await _scannerController.stop();
+    await _startCamera();
+  }
 
   @override
   void dispose() {
@@ -114,7 +131,7 @@ class _HomePageState extends State<HomePage> {
               : () async {
                   _scannerController.stop();
                   await context.push('/checkout');
-                  if (_isCameraOn && mounted) _scannerController.start();
+                  if (_isCameraOn && mounted) _startCamera();
                 },
           icon: Icons.payment,
           label: 'Review Pesanan',
@@ -132,6 +149,10 @@ class _HomePageState extends State<HomePage> {
           MobileScanner(
             controller: _scannerController,
             onDetect: _onDetect,
+            errorBuilder: (context, error) => ScannerErrorView(
+              error: error,
+              onRetry: _restartCamera,
+            ),
           ),
           if (!_isCameraOn) _buildCameraOffState(),
 
@@ -146,7 +167,7 @@ class _HomePageState extends State<HomePage> {
                   onPressed: () async {
                     _scannerController.stop();
                     await context.push('/finance');
-                    if (_isCameraOn && mounted) _scannerController.start();
+                    if (_isCameraOn && mounted) _startCamera();
                   },
                 ),
                 const SizedBox(height: 16),
@@ -155,7 +176,7 @@ class _HomePageState extends State<HomePage> {
                   onPressed: () async {
                     _scannerController.stop();
                     await context.push('/settings');
-                    if (_isCameraOn && mounted) _scannerController.start();
+                    if (_isCameraOn && mounted) _startCamera();
                   },
                 ),
                 const SizedBox(height: 16),
@@ -177,7 +198,7 @@ class _HomePageState extends State<HomePage> {
                       _isCameraOn = !_isCameraOn;
                     });
                     if (_isCameraOn) {
-                      _scannerController.start();
+                      _startCamera();
                     } else {
                       _scannerController.stop();
                     }
@@ -259,7 +280,7 @@ class _HomePageState extends State<HomePage> {
                 style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: () {
               setState(() => _isCameraOn = true);
-              _scannerController.start();
+              _startCamera();
             },
           )
         ],
