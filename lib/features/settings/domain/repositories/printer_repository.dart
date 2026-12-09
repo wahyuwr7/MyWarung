@@ -5,6 +5,9 @@ import '../../../shop/domain/entities/shop.dart';
 
 abstract class PrinterRepository {
   bool get isConnected;
+
+  /// Checks with the printer whether it is still connected.
+  Future<bool> checkConnection();
   Future<List<BluetoothInfo>> scanDevices();
   Future<bool> connect(String macAddress);
   Future<bool> disconnect();

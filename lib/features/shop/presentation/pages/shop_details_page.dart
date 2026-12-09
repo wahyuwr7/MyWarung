@@ -150,7 +150,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const InputLabel(text: 'Teks Footer Struk'),
+                        const Flexible(
+                            child: InputLabel(text: 'Teks Footer Struk')),
                         Text('Max 150 karakter',
                             style: TextStyle(
                                 fontSize: 11, color: Colors.grey[400])),

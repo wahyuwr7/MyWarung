@@ -168,7 +168,7 @@ void main() {
   });
 
   testWidgets('checkout: pay cash with "Uang pas" and save', (tester) async {
-    await openScreen(tester, '/settings'); // any screen with the app blocs
+    await openScreen(tester, '/shop'); // any screen with the app blocs
     final context = tester.element(find.byType(Scaffold).first);
     context.read<BillingBloc>()
       ..add(const AddProductToCartEvent(indomie))
@@ -198,7 +198,7 @@ void main() {
   });
 
   testWidgets('checkout: kasbon asks for a customer', (tester) async {
-    await openScreen(tester, '/settings');
+    await openScreen(tester, '/shop');
     final context = tester.element(find.byType(Scaffold).first);
     context.read<BillingBloc>().add(const AddProductToCartEvent(indomie));
     GoRouter.of(context).push('/checkout');
@@ -275,7 +275,7 @@ void main() {
   });
 
   Future<BuildContext> openCheckout(WidgetTester tester) async {
-    await openScreen(tester, '/settings'); // any screen with the app blocs
+    await openScreen(tester, '/shop'); // any screen with the app blocs
     final context = tester.element(find.byType(Scaffold).first);
     context.read<BillingBloc>().add(const AddProductToCartEvent(indomie));
     GoRouter.of(context).push('/checkout');
@@ -319,7 +319,7 @@ void main() {
   });
 
   testWidgets('cart refuses more than the stock', (tester) async {
-    await openScreen(tester, '/settings');
+    await openScreen(tester, '/shop');
     final context = tester.element(find.byType(Scaffold).first);
     final bloc = context.read<BillingBloc>();
     for (var i = 0; i < 25; i++) {
@@ -381,6 +381,19 @@ void main() {
     expect(find.text('Simpan ke HP'), findsOneWidget);
     expect(find.text('Pilih File Cadangan'), findsOneWidget);
     expect(find.text('Belum pernah dicadangkan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pengaturan: printer card with connect and disconnect',
+      (tester) async {
+    await openScreen(tester, '/settings');
+
+    await tester.scrollUntilVisible(find.text('Printer Struk'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Pilih perangkat'), findsOneWidget);
+    expect(find.text('Hubungkan'), findsOneWidget);
+    expect(find.text('Putuskan'), findsOneWidget);
+    expect(find.text('BELUM DIPILIH'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

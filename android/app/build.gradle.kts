@@ -1,9 +1,32 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing key. android/key.properties and the .jks file are kept out
+// of git; without them a release build falls back to the debug key.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// `flutter build apk --target-platform android-arm64` only limits Flutter's
+// own libraries; apply the same filter to plugin libraries (the barcode
+// scanner's) so the APK holds just the requested ABIs.
+val abiByPlatform = mapOf(
+    "android-arm" to "armeabi-v7a",
+    "android-arm64" to "arm64-v8a",
+    "android-x64" to "x86_64",
+)
+val requestedAbis = (project.findProperty("target-platform") as String?)
+    ?.split(",")
+    ?.mapNotNull { abiByPlatform[it.trim()] }
+    .orEmpty()
+val splitPerAbi = project.findProperty("split-per-abi") == "true"
 
 android {
     namespace = "com.wiwiwi.mywarung"
@@ -26,11 +49,39 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keystoreProperties.containsKey("storeFile")) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    // The Flutter plugin resets ndk.abiFilters, so drop the other ABIs at
+    // packaging time instead.
+    if (requestedAbis.isNotEmpty() && !splitPerAbi) {
+        packaging {
+            jniLibs {
+                excludes += (abiByPlatform.values - requestedAbis.toSet())
+                    .map { "lib/$it/**" }
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
+            // R8: strip unused code and resources, shorten names.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

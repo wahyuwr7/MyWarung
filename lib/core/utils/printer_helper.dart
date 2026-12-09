@@ -61,6 +61,17 @@ class PrinterHelper {
     }
   }
 
+  /// Asks the plugin whether the printer link is still up (it drops when
+  /// the printer is switched off).
+  Future<bool> refreshStatus() async {
+    try {
+      _isConnected = await PrintBluetoothThermal.connectionStatus;
+    } catch (e) {
+      _isConnected = false;
+    }
+    return _isConnected;
+  }
+
   Future<bool> disconnect() async {
     try {
       final bool result = await PrintBluetoothThermal.disconnect;

@@ -21,6 +21,9 @@ class PrinterRepositoryImpl implements PrinterRepository {
   bool get isConnected => _printerHelper.isConnected;
 
   @override
+  Future<bool> checkConnection() => _printerHelper.refreshStatus();
+
+  @override
   Future<List<BluetoothInfo>> scanDevices() async {
     if (await _printerHelper.checkPermission()) {
       return await _printerHelper.getBondedDevices();

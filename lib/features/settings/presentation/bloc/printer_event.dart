@@ -7,22 +7,27 @@ abstract class PrinterEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+/// Reads the saved printer. Cheap: no Bluetooth calls, run at app start.
 class InitPrinterEvent extends PrinterEvent {}
 
-class RefreshPrinterEvent extends PrinterEvent {}
+/// Lists the paired Bluetooth devices and checks the connection. Asks for
+/// Bluetooth permission if needed. Run when the settings page opens.
+class LoadPrintersEvent extends PrinterEvent {}
 
-class ScanPrintersEvent extends PrinterEvent {}
-
-class ConnectPrinterEvent extends PrinterEvent {
+/// The user picked a device in the list (not connected yet).
+class SelectPrinterEvent extends PrinterEvent {
   final String mac;
-  final String name;
 
-  const ConnectPrinterEvent({required this.mac, required this.name});
+  const SelectPrinterEvent(this.mac);
 
   @override
-  List<Object?> get props => [mac, name];
+  List<Object?> get props => [mac];
 }
 
+/// Connects to the selected device and remembers it for printing.
+class ConnectPrinterEvent extends PrinterEvent {}
+
+/// Disconnects and forgets the printer, so nothing reconnects to it.
 class DisconnectPrinterEvent extends PrinterEvent {}
 
 class TestPrintEvent extends PrinterEvent {
