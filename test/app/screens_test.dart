@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -44,7 +45,32 @@ void main() {
     await initializeDateFormatting('id_ID');
   });
 
+  /// Test devices have no camera: the scanner plugin answers as if the
+  /// camera failed to start, so the cashier screen shows its error view.
+  void fakeCamera() {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const prefix = 'dev.steenbakker.mobile_scanner/scanner';
+    messenger.setMockMethodCallHandler(const MethodChannel('$prefix/method'),
+        (call) async {
+      switch (call.method) {
+        case 'state':
+          return 1; // permission granted
+        case 'start':
+          throw PlatformException(
+              code: 'MOBILE_SCANNER_GENERIC_ERROR', message: 'No camera');
+        default:
+          return null;
+      }
+    });
+    for (final name in ['event', 'deviceOrientation']) {
+      messenger.setMockMethodCallHandler(
+          MethodChannel('$prefix/$name'), (_) async => null);
+    }
+  }
+
   setUp(() async {
+    fakeCamera();
     await di.sl.reset();
     await di.init();
     db = AppDatabase(NativeDatabase.memory());
@@ -394,6 +420,46 @@ void main() {
     expect(find.text('Hubungkan'), findsOneWidget);
     expect(find.text('Putuskan'), findsOneWidget);
     expect(find.text('BELUM DIPILIH'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cari produk: add an item without scanning', (tester) async {
+    await openScreen(tester, '/');
+    final bloc = tester
+        .element(find.byType(Scaffold).first)
+        .read<BillingBloc>();
+
+    // No camera here: the scanner shows why instead of a bare icon.
+    expect(find.text('Kamera gagal dibuka'), findsOneWidget);
+
+    await tester.tap(find.text('Cari produk (nama / barcode)'));
+    await settle(tester);
+    expect(find.text('Tambah Produk Manual'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'goreng');
+    await tester.pumpAndSettle();
+    expect(find.text('Indomie Goreng'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tambah Indomie Goreng'));
+    await tester.tap(find.byTooltip('Tambah Indomie Goreng'));
+    await tester.pumpAndSettle();
+    expect(find.text('2x'), findsOneWidget);
+    expect(find.text('Selesai • 2 barang • Rp7.000'), findsOneWidget);
+
+    // Typing a full barcode and pressing enter adds it too.
+    await tester.enterText(find.byType(TextField), '111');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(bloc.state.cartItems.single.quantity, 3);
+
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('Produk "zzz" tidak ditemukan'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Selesai'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tambah Produk Manual'), findsNothing);
+    expect(find.text('Indomie Goreng'), findsOneWidget); // in the cart
     expect(tester.takeException(), isNull);
   });
 }

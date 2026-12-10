@@ -10,6 +10,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/scanner_error_view.dart';
 import '../../domain/entities/cart_item.dart';
+import '../widgets/product_search_sheet.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -39,6 +40,18 @@ class _HomePageState extends State<HomePage> {
     } on MobileScannerException {
       // Already starting: that start will finish on its own.
     }
+  }
+
+  /// Manual product entry. The camera pauses while the list is open.
+  Future<void> _openProductSearch() async {
+    try {
+      await _scannerController.stop();
+    } catch (_) {
+      // The camera may not have started; the search works without it.
+    }
+    if (!mounted) return;
+    await showProductSearch(context);
+    if (_isCameraOn && mounted) _startCamera();
   }
 
   Future<void> _restartCamera() async {
@@ -414,6 +427,23 @@ class _HomePageState extends State<HomePage> {
               );
             },
           ),
+          // Manual entry for goods without a (readable) barcode.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                alignment: Alignment.centerLeft,
+                foregroundColor: Colors.grey[700],
+                side: BorderSide(color: Colors.grey[300]!),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: _openProductSearch,
+              icon: const Icon(Icons.search, color: AppTheme.primaryColor),
+              label: const Text('Cari produk (nama / barcode)'),
+            ),
+          ),
           const Divider(height: 1),
 
           // List View
@@ -468,7 +498,8 @@ class _HomePageState extends State<HomePage> {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 40),
             child: Text(
-              'Produk yang telah di-scan akan tampil disini.',
+              'Scan barcode atau cari produk manual. Produk akan tampil '
+              'di sini.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, fontSize: 14),
             ),
