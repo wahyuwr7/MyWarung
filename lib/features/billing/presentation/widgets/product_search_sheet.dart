@@ -35,9 +35,7 @@ List<Product> searchProducts(List<Product> products, String query) {
   }).toList()
     ..sort((a, b) {
       final r = rank(a).compareTo(rank(b));
-      return r != 0
-          ? r
-          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return r != 0 ? r : a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
   return matches;
 }
@@ -110,87 +108,95 @@ class _ProductSearchSheetState extends State<ProductSearchSheet> {
     return Padding(
       padding:
           EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.85,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('Tambah Produk Manual',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _query,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _submit(results),
-                    decoration: InputDecoration(
-                      hintText: 'Cari nama atau barcode',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _query.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Hapus',
-                              icon: const Icon(Icons.clear),
-                              onPressed: _query.clear,
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: switch (results) {
-                _ when products.status == ProductStatus.loading &&
-                        products.products.isEmpty =>
-                  const Center(child: CircularProgressIndicator()),
-                [] => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(
-                        products.products.isEmpty
-                            ? 'Belum ada produk. Tambahkan di Pengaturan → '
-                                'Produk.'
-                            : 'Produk "${_query.text.trim()}" tidak ditemukan',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey[600]),
+      // The app's sheets have a transparent background (see AppTheme), so
+      // this one paints its own.
+      child: Material(
+        color: AppTheme.backgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.85,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('Tambah Produk Manual',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _query,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _submit(results),
+                      decoration: InputDecoration(
+                        hintText: 'Cari nama atau barcode',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _query.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Hapus',
+                                icon: const Icon(Icons.clear),
+                                onPressed: _query.clear,
+                              ),
                       ),
                     ),
-                  ),
-                _ => ListView.separated(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    itemCount: results.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, indent: 16),
-                    itemBuilder: (context, i) => _ProductRow(
-                      product: results[i],
-                      inCart: inCart[results[i].id] ?? 0,
-                      onAdd: () => _add(results[i]),
-                    ),
-                  ),
-              },
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50)),
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(cart.cartItems.isEmpty
-                      ? 'Tutup'
-                      : 'Selesai • ${cart.itemCount} barang • '
-                          '${formatRupiah(cart.totalAmount)}'),
+                  ],
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                child: switch (results) {
+                  _
+                      when products.status == ProductStatus.loading &&
+                          products.products.isEmpty =>
+                    const Center(child: CircularProgressIndicator()),
+                  [] => Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          products.products.isEmpty
+                              ? 'Belum ada produk. Tambahkan di Pengaturan → '
+                                  'Produk.'
+                              : 'Produk "${_query.text.trim()}" tidak ditemukan',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey[600]),
+                        ),
+                      ),
+                    ),
+                  _ => ListView.separated(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      itemCount: results.length,
+                      separatorBuilder: (_, __) =>
+                          const Divider(height: 1, indent: 16),
+                      itemBuilder: (context, i) => _ProductRow(
+                        product: results[i],
+                        inCart: inCart[results[i].id] ?? 0,
+                        onAdd: () => _add(results[i]),
+                      ),
+                    ),
+                },
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50)),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(cart.cartItems.isEmpty
+                        ? 'Tutup'
+                        : 'Selesai • ${cart.itemCount} barang • '
+                            '${formatRupiah(cart.totalAmount)}'),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
